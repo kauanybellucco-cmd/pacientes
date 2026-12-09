@@ -25,6 +25,11 @@ web/ (o app):
   avaliacao_id), Planos (o que se apresenta à paciente após a consulta), Termos. A entidade "consultas" foi
   retirada (a aba Consultas da planilha ficou vazia). Fichas de anamnese/reavaliação: a dona vai enviar os campos.
   Próximo sobre termos: acompanhar documentos pendentes para não caírem no esquecimento.
+  Visual (09/12/2026): fiel ao modelo HTML da dona (paleta oliva/dourado/creme, Georgia + Arial, menu lateral
+  que vira coluna de ícones em telas < 700px, cabeçalho com título/subtítulo/perfil, cartões e selos do modelo).
+  Menu = módulos: Visão geral, Pacientes, Avaliações, Planos de tratamento, Termos (+ Bloquear).
+  Visão geral é provisória (a dona vai definir o uso): indicadores, próximos retornos (campo retorno da
+  avaliação), acompanhamentos e acessos rápidos. Campos de formulário ficam em 16px (iPhone dá zoom abaixo).
 - cofre.js: banco local criptografado (AES-GCM, PBKDF2), usuário/PIN local, bloqueio por tentativas, fila de envio,
   segredos (token da nuvem). Gravações em série (emOrdem) para uma versão antiga nunca sobrescrever a nova.
   Lojas: registros, fila (registros a enviar), arquivos (fotos, miniaturas `mini_<id>`, assinaturas; criptografados),

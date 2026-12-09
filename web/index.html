@@ -9,26 +9,43 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="KB Pacientes">
-  <title>Kauany Bellucco</title>
+  <title>Kauany Bellucco | Sistema Integrativo</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icone.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icone-192.png">
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-  <header>
-    <button id="voltar" type="button" hidden>‹ Voltar</button>
-    <span class="marca-topo" aria-hidden="true">KB</span>
-    <h1 id="titulo">Pacientes</h1>
-    <span class="espaco"></span>
-    <button id="bloquear" type="button" hidden>Bloquear</button>
-  </header>
-  <button id="status" type="button" hidden></button>
-  <main id="tela">Carregando...</main>
-  <div id="aviso" role="status" hidden></div>
-  <script src="config.js"></script>
-  <script src="cofre.js"></script>
-  <script src="sincronia.js"></script>
-  <script src="app.js"></script>
+<div class="layout">
+
+  <!-- MENU LATERAL (aparece depois de entrar com o PIN) -->
+  <aside class="sidebar" id="lateral" hidden>
+    <div class="brand">
+      <div class="brand-name">KB</div>
+      <div class="brand-subtitle">KAUANY BELLUCCO</div>
+    </div>
+    <nav class="menu" id="menu"></nav>
+  </aside>
+
+  <div class="main">
+    <header class="header">
+      <button id="voltar" class="voltar" type="button" hidden>‹ Voltar</button>
+      <div class="header-texto">
+        <h2 id="titulo">Bem-vinda!</h2>
+        <p id="subtitulo">Seu espaço de gestão e cuidado integrativo.</p>
+      </div>
+      <div class="profile" id="perfil" hidden>Kauany Bellucco</div>
+    </header>
+    <button id="status" type="button" hidden></button>
+    <main id="tela" class="content">Carregando...</main>
+    <div class="footer">KAUANY BELLUCCO<br><br>ESTÉTICA E COSMETOLOGIA INTEGRATIVA</div>
+  </div>
+
+</div>
+<div id="aviso" role="status" hidden></div>
+<script src="config.js"></script>
+<script src="cofre.js"></script>
+<script src="sincronia.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

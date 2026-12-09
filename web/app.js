@@ -9,10 +9,11 @@
   var MAX_LISTA = 100;
 
   var estado = novoEstado();
-  function novoEstado() { return { registros: new Map(), ficha: null, aba: 'dados', avaliacao: null, tela: null, busca: '', sinc: 'ok', sincErro: '' }; }
+  function novoEstado() { return { registros: new Map(), ficha: null, aba: 'dados', avaliacao: null, modulo: null, voltarDetalhe: null, tela: null, busca: '', sinc: 'ok', sincErro: '' }; }
   var tela = document.getElementById('tela');
   var voltar = document.getElementById('voltar');
-  var bloquearBtn = document.getElementById('bloquear');
+  var lateral = document.getElementById('lateral');
+  var perfil = document.getElementById('perfil');
   var status = document.getElementById('status');
 
   // ---------- utilidades ----------
@@ -22,7 +23,7 @@
     (filhos || []).forEach(function (f) { if (f) n.append(f); });
     return n;
   }
-  function botao(texto, acao, classe) { return el('button', { type: 'button', textContent: texto, onclick: acao, className: classe || '' }); }
+  function botao(texto, acao, classe) { return el('button', { type: 'button', textContent: texto, onclick: acao, className: 'botao ' + (classe || '') }); }
 
   var timer;
   function avisar(msg) {
@@ -33,12 +34,16 @@
   // Imagens decifradas viram endereços temporários (blob:), liberados ao trocar de tela.
   var urls = [];
   function urlDe(blob) { var u = URL.createObjectURL(blob); urls.push(u); return u; }
-  function mostrar(titulo, nos, aoVoltar, qualTela) {
+  // Troca a tela. Título e subtítulo vão no cabeçalho; o conteúdo vai num cartão (exceto a Visão geral, que monta os seus).
+  function mostrar(titulo, nos, aoVoltar, qualTela, subtitulo) {
     urls.splice(0).forEach(function (u) { URL.revokeObjectURL(u); });
     estado.tela = qualTela || null;
     document.getElementById('titulo').textContent = titulo;
+    document.getElementById('subtitulo').textContent = subtitulo || '';
     voltar.hidden = !aoVoltar; voltar.onclick = aoVoltar || null;
-    tela.replaceChildren.apply(tela, nos);
+    var filhos = qualTela === 'visao' ? nos : [el('section', { className: 'card' }, nos)];
+    tela.replaceChildren.apply(tela, filhos);
+    marcarMenu();
     window.scrollTo(0, 0);
   }
   function dataBR(d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d; }
@@ -54,15 +59,30 @@
   // ---------- identidade visual ----------
   function marca() {
     return el('div', { className: 'marca' }, [
-      el('div', { className: 'marca-kb', textContent: 'KB' }),
-      el('div', { className: 'marca-nome', textContent: 'KAUANY BELLUCCO' })
+      el('div', { className: 'brand-name', textContent: 'KB' }),
+      el('div', { className: 'brand-subtitle', textContent: 'KAUANY BELLUCCO' })
     ]);
   }
-  function rodape() {
-    return el('div', { className: 'rodape' }, [
-      el('div', { textContent: 'KAUANY BELLUCCO' }),
-      el('div', { textContent: 'ESTÉTICA E COSMETOLOGIA INTEGRATIVA' })
-    ]);
+
+  // Menu lateral: um item por módulo.
+  var MODULOS = [
+    { id: 'inicio', icone: '⌂', nome: 'Visão geral', abrir: function () { visaoGeral(); } },
+    { id: 'pacientes', icone: '♙', nome: 'Pacientes', abrir: function () { inicio(); } },
+    { id: 'avaliacoes', icone: '▦', nome: 'Avaliações', abrir: function () { moduloAvaliacoes(); } },
+    { id: 'planos', icone: '▤', nome: 'Planos de tratamento', abrir: function () { moduloPlanos(); } },
+    { id: 'termos', icone: '▥', nome: 'Termos', abrir: function () { moduloTermos(); } }
+  ];
+  var menu = document.getElementById('menu');
+  function itemMenu(icone, nome, acao, id) {
+    var a = el('a', { href: '#', title: nome }, [el('span', { className: 'menu-icon', textContent: icone }), el('span', { className: 'menu-text', textContent: nome })]);
+    a.onclick = function (ev) { ev.preventDefault(); acao(); };
+    if (id) a.dataset.modulo = id;
+    return a;
+  }
+  MODULOS.forEach(function (m) { menu.append(itemMenu(m.icone, m.nome, m.abrir, m.id)); });
+  menu.append(el('div', { className: 'menu-separador' }), itemMenu('⊘', 'Bloquear', function () { bloquear(); }));
+  function marcarMenu() {
+    menu.querySelectorAll('a[data-modulo]').forEach(function (a) { a.classList.toggle('active', a.dataset.modulo === estado.modulo); });
   }
 
   // ---------- acesso (usuário e PIN) ----------
@@ -75,7 +95,7 @@
     var nome = el('input', { type: 'text', id: 'u_nome', autocomplete: 'off', required: true });
     var pin1 = campoPin('u_pin1'), pin2 = campoPin('u_pin2');
     var codigo = el('input', { type: 'text', id: 'u_cod', autocomplete: 'off', maxLength: 8 });
-    var btn = el('button', { type: 'submit', className: 'principal', textContent: 'Entrar' });
+    var btn = el('button', { type: 'submit', className: 'botao principal', textContent: 'Entrar' });
     var form = el('form', {}, [
       el('p', { className: 'ajuda', textContent: 'Primeiro acesso neste aparelho. É preciso internet só agora; depois o app funciona sem ela.' }),
       el('label', { textContent: 'Nome de usuário', htmlFor: 'u_nome' }), nome,
@@ -103,7 +123,7 @@
         avisar(r.nova ? 'App ativado.' : 'Conectado. Baixando as fichas...');
       } catch (e) { avisar(e.message); btn.disabled = false; btn.textContent = 'Entrar'; }
     };
-    mostrar('Primeiro acesso', [marca(), form, rodape()]);
+    mostrar('Primeiro acesso', [el('div', { className: 'acesso' }, [marca(), form])], null, null, 'Ative o app neste aparelho.');
     nome.focus();
   }
 
@@ -112,7 +132,7 @@
     var nome = await Cofre.usuario();
     var pin = campoPin('c_pin');
     var codigo = el('input', { type: 'text', id: 'c_cod', autocomplete: 'off', maxLength: 8 });
-    var btn = el('button', { type: 'submit', className: 'principal', textContent: 'Conectar' });
+    var btn = el('button', { type: 'submit', className: 'botao principal', textContent: 'Conectar' });
     var form = el('form', {}, [
       el('p', { textContent: 'Conectar este aparelho à nuvem como "' + nome + '".' }),
       el('label', { textContent: 'PIN da nuvem', htmlFor: 'c_pin' }), pin,
@@ -127,11 +147,11 @@
         var r = await Sincronia.entrar(nome, pin.value, codigo.value);
         await Cofre.gravarSegredo('token', r.token);
         avisar('Conectado.');
-        inicio();
+        visaoGeral();
         sincronizarAgora();
       } catch (e) { avisar(e.message); btn.disabled = false; }
     };
-    mostrar('Conectar à nuvem', [form], inicio);
+    mostrar('Conectar à nuvem', [form], visaoGeral, null, 'Sincronização com a planilha');
     pin.focus();
   }
 
@@ -149,11 +169,11 @@
     var form = el('form', { className: 'centro' }, [
       el('p', { textContent: 'Bem-vinda, ' + nomeUsuario + '! Digite seu PIN.' }),
       el('label', { textContent: 'PIN', htmlFor: 'pin' }), pin,
-      el('div', { className: 'linha' }, [el('button', { type: 'submit', className: 'principal', textContent: 'Entrar' })]),
+      el('div', { className: 'linha' }, [el('button', { type: 'submit', className: 'botao principal', textContent: 'Entrar' })]),
       botao('Esqueci o PIN', telaEsqueci, 'discreto')
     ]);
     form.onsubmit = function (ev) { ev.preventDefault(); tentar(); };
-    mostrar('Acesso', [marca(), form, rodape()]);
+    mostrar('Bem-vinda!', [el('div', { className: 'acesso' }, [marca(), form])], null, null, 'Seu espaço de gestão e cuidado integrativo.');
     pin.focus();
   }
 
@@ -177,9 +197,9 @@
   async function destravado() {
     var regs = await Cofre.carregarTudo();
     estado.registros = new Map(regs.map(function (r) { return [r.id, r]; }));
-    bloquearBtn.hidden = false;
+    lateral.hidden = false; perfil.hidden = false;
     ultimoToque = Date.now();
-    inicio();
+    visaoGeral();
     sincronizarAgora();
   }
 
@@ -187,10 +207,9 @@
     Cofre.bloquear();
     if (versaoNova) return location.reload();
     estado = novoEstado();
-    bloquearBtn.hidden = true; status.hidden = true;
+    lateral.hidden = true; perfil.hidden = true; status.hidden = true;
     iniciar();
   }
-  bloquearBtn.onclick = bloquear;
 
   async function iniciar() {
     var nome = await Cofre.usuario();
@@ -244,7 +263,7 @@
     if (!novos.length) return;
     novos.forEach(function (r) { estado.registros.set(r.id, r); });
     await Cofre.gravarDaNuvem(novos);
-    if (estado.tela === 'lista') inicio();
+    if (estado.tela === 'lista' || estado.tela === 'visao' || estado.tela === 'modulo') MODULOS.filter(function (m) { return m.id === estado.modulo; })[0].abrir();
     else if (estado.tela === 'ficha') ficha();
     else if (estado.tela === 'avaliacao' && estado.registros.get(estado.avaliacao)) verAvaliacao(estado.registros.get(estado.avaliacao));
   }
@@ -274,8 +293,17 @@
   }
 
   // ---------- pacientes ----------
-  function inicio() {
-    estado.ficha = null;
+  // Linha de lista no estilo do modelo: título, detalhe e um selo à direita.
+  function linhaLista(titulo, detalhe, selo, acao, seloOuro) {
+    return el('button', { type: 'button', className: 'appointment', onclick: acao }, [
+      el('div', {}, [el('strong', { textContent: titulo }), detalhe ? el('small', { textContent: detalhe }) : null]),
+      selo ? el('span', { className: 'status' + (seloOuro ? ' ouro' : ''), textContent: selo }) : null
+    ]);
+  }
+  function semRegistros(texto) { return el('p', { className: 'vazio', textContent: texto }); }
+
+  // Busca de pacientes; tocar numa paciente chama aoEscolher(p).
+  function buscaPacientes(aoEscolher) {
     var resultado = el('div');
     var busca = el('input', { type: 'search', placeholder: 'Buscar por nome, CPF ou telefone', value: estado.busca, oninput: filtrar });
     var todos = lista('pacientes').sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt-BR'); });
@@ -285,20 +313,145 @@
       var q = semAcento(busca.value.trim());
       var achados = todos.filter(function (p, i) { return indice[i].indexOf(q) >= 0; });
       var nos = achados.slice(0, MAX_LISTA).map(function (p) {
-        return el('button', { type: 'button', className: 'cartao', onclick: function () { abrir(p.id, 'dados'); } },
-          [el('strong', { textContent: p.nome }), el('small', { textContent: p.telefone || '' })]);
+        return linhaLista(p.nome, [p.telefone, p.profissao].filter(Boolean).join(' • '), null, function () { aoEscolher(p); });
       });
-      if (!achados.length) nos = [el('p', { className: 'vazio', textContent: todos.length ? 'Nenhum paciente encontrado.' : 'Nenhum paciente cadastrado ainda.' })];
-      else if (achados.length > MAX_LISTA) nos.push(el('p', { className: 'vazio', textContent: 'Mostrando ' + MAX_LISTA + ' de ' + achados.length + '. Digite mais para filtrar.' }));
+      if (!achados.length) nos = [semRegistros(todos.length ? 'Nenhuma paciente encontrada.' : 'Nenhuma paciente cadastrada ainda.')];
+      else if (achados.length > MAX_LISTA) nos.push(semRegistros('Mostrando ' + MAX_LISTA + ' de ' + achados.length + '. Digite mais para filtrar.'));
       resultado.replaceChildren.apply(resultado, nos);
     }
-    mostrar('Pacientes', [
-      el('div', { className: 'linha' }, [
-        botao('+ Novo paciente', function () { formulario('pacientes', {}, inicio); }, 'principal'),
-        botao('Modelos de termos', telaModelos)
-      ]),
-      busca, resultado, rodape()], null, 'lista');
     filtrar();
+    return [busca, resultado];
+  }
+
+  function inicio() {
+    estado.ficha = null; estado.modulo = 'pacientes'; estado.voltarLista = inicio;
+    mostrar('Pacientes', [
+      el('h3', { className: 'module-title', textContent: 'Pacientes' }),
+      el('div', { className: 'linha' }, [botao('+ Nova paciente', function () { formulario('pacientes', {}, inicio); }, 'principal')])
+    ].concat(buscaPacientes(function (p) { abrir(p.id, 'dados'); })), null, 'lista', 'Cadastro e histórico de atendimento');
+  }
+
+  // Para criar algo a partir de um módulo: primeiro escolhe a paciente.
+  function escolherPaciente(titulo, aoEscolher, aoVoltar) {
+    mostrar(titulo, [el('h3', { className: 'module-title', textContent: 'Escolha a paciente' })]
+      .concat(buscaPacientes(aoEscolher)), aoVoltar, 'escolher', 'Busque pelo nome, CPF ou telefone');
+  }
+
+  function nomeDe(id) { var p = estado.registros.get(id); return p ? p.nome : '(paciente)'; }
+
+  // ---------- visão geral (o conteúdo definitivo será combinado depois) ----------
+  function visaoGeral() {
+    estado.modulo = 'inicio'; estado.voltarLista = visaoGeral; estado.voltarDetalhe = visaoGeral;
+    var h = hoje(), mes = h.slice(0, 7);
+    var pacientes = lista('pacientes'), avaliacoes = lista('avaliacoes'), planos = lista('planos'), termos = lista('termos');
+    function indicador(rotulo, valor, detalhe) {
+      return el('div', { className: 'card' }, [
+        el('div', { className: 'stat-label', textContent: rotulo }),
+        el('div', { className: 'stat-value', textContent: String(valor).padStart(2, '0') }),
+        el('div', { className: 'stat-detail', textContent: detalhe })]);
+    }
+    var andamento = planos.filter(function (r) { return r.status === 'Em andamento'; });
+    var retornos = avaliacoes.filter(function (r) { return r.retorno && r.retorno >= h; })
+      .sort(function (a, b) { return String(a.retorno).localeCompare(String(b.retorno)); });
+    var semPdf = termos.filter(function (t) { return !t.arquivo_id; });
+
+    var proximos = el('section', { className: 'card' }, [el('h3', { className: 'module-title', textContent: 'Próximos retornos' })]);
+    retornos.slice(0, 5).forEach(function (r) {
+      proximos.append(linhaLista(nomeDe(r.paciente_id), (r.retorno === h ? 'Hoje' : dataBR(r.retorno)) + ' • ' + (r.tipo || 'Avaliação'),
+        r.retorno === h ? 'Hoje' : 'Agendado', function () { estado.ficha = r.paciente_id; verAvaliacao(r); }, r.retorno === h));
+    });
+    if (!retornos.length) proximos.append(semRegistros('Nenhum retorno marcado. A data de retorno vem da avaliação.'));
+
+    var acompanhar = el('section', { className: 'card' }, [
+      el('h3', { className: 'module-title', textContent: 'Acompanhamentos' }),
+      linhaLista('Planos em andamento', 'Tratamentos ativos', String(andamento.length).padStart(2, '0'), function () { moduloPlanos(); }),
+      linhaLista('Retornos marcados', 'Pacientes para reavaliação', String(retornos.length).padStart(2, '0'), function () { moduloAvaliacoes(); }),
+      linhaLista('Termos aguardando envio', 'PDF ainda não gerado na nuvem', String(semPdf.length).padStart(2, '0'), function () { moduloTermos(); }, semPdf.length > 0)
+    ]);
+
+    function atalho(icone, texto, acao) {
+      return el('button', { type: 'button', className: 'shortcut', onclick: acao }, [el('span', { textContent: icone }), el('p', { textContent: texto })]);
+    }
+    var atalhos = el('section', { className: 'card' }, [
+      el('h3', { className: 'module-title', textContent: 'Acessos rápidos' }),
+      el('div', { className: 'shortcuts' }, [
+        atalho('＋', 'Nova avaliação', novaAvaliacao),
+        atalho('♙', 'Nova paciente', function () { formulario('pacientes', {}, visaoGeral); }),
+        atalho('▤', 'Novo plano', novoPlano),
+        atalho('▥', 'Novo termo', novoTermo)
+      ])
+    ]);
+
+    mostrar('Bem-vinda!', [
+      el('h2', { className: 'section-title', textContent: 'Visão geral' }),
+      el('div', { className: 'stats' }, [
+        indicador('Pacientes', pacientes.length, 'Cadastradas'),
+        indicador('Avaliações no mês', avaliacoes.filter(function (r) { return String(r.data).slice(0, 7) === mes; }).length, 'Consultas e acompanhamentos'),
+        indicador('Planos em andamento', andamento.length, 'Tratamentos ativos'),
+        indicador('Termos assinados', termos.length, 'Documentos')
+      ]),
+      el('div', { className: 'dashboard-grid' }, [proximos, acompanhar]),
+      atalhos
+    ], null, 'visao', 'Seu espaço de gestão e cuidado integrativo.');
+  }
+
+  function novaAvaliacao() {
+    var volta = estado.voltarLista;
+    escolherPaciente('Nova avaliação', function (p) {
+      estado.ficha = p.id;
+      formulario('avaliacoes', { paciente_id: p.id }, volta);
+    }, volta);
+  }
+  function novoPlano() {
+    var volta = estado.voltarLista;
+    escolherPaciente('Novo plano de tratamento', function (p) {
+      estado.ficha = p.id;
+      formulario('planos', { paciente_id: p.id }, volta);
+    }, volta);
+  }
+  function novoTermo() {
+    var volta = estado.voltarLista;
+    escolherPaciente('Novo termo', function (p) { abrir(p.id, 'termos'); }, volta);
+  }
+
+  // ---------- módulos ----------
+  function listaGeral(entidade) {
+    return lista(entidade).sort(maisRecentes);
+  }
+  function moduloAvaliacoes() {
+    estado.modulo = 'avaliacoes'; estado.voltarLista = moduloAvaliacoes; estado.voltarDetalhe = moduloAvaliacoes;
+    var itens = listaGeral('avaliacoes');
+    mostrar('Avaliações', [
+      el('h3', { className: 'module-title', textContent: 'Consultas e acompanhamentos' }),
+      el('div', { className: 'linha' }, [botao('+ Nova avaliação', novaAvaliacao, 'principal')])
+    ].concat(itens.length ? itens.slice(0, MAX_LISTA).map(function (r) { return cartaoAtendimento(r, true); })
+      : [semRegistros('Nenhuma avaliação ainda.')]), null, 'modulo', 'Anamnese, reavaliação e acompanhamento, com as fotos');
+  }
+  function moduloPlanos() {
+    estado.modulo = 'planos'; estado.voltarLista = moduloPlanos; estado.voltarDetalhe = moduloPlanos;
+    var itens = listaGeral('planos');
+    mostrar('Planos de tratamento', [
+      el('h3', { className: 'module-title', textContent: 'Planos' }),
+      el('div', { className: 'linha' }, [botao('+ Novo plano', novoPlano, 'principal')])
+    ].concat(itens.length ? itens.slice(0, MAX_LISTA).map(function (r) { return cartaoAtendimento(r, true); })
+      : [semRegistros('Nenhum plano ainda.')]), null, 'modulo', 'O que é apresentado à paciente depois da consulta');
+  }
+  function moduloTermos() {
+    estado.modulo = 'termos'; estado.voltarLista = moduloTermos; estado.voltarDetalhe = moduloTermos;
+    var modelos = lista('modelos').sort(porTitulo);
+    var assinados = listaGeral('termos');
+    var nos = [
+      el('h3', { className: 'module-title', textContent: 'Modelos de termos' }),
+      el('p', { className: 'ajuda', textContent: 'O texto dos termos deve ser revisado por quem responde por eles. ' +
+        'Use {{nome}}, {{cpf}} e {{data}}: são preenchidos na hora da assinatura. Mudar um modelo não altera termos já assinados.' }),
+      el('div', { className: 'linha' }, [botao('+ Novo modelo', function () { editarModelo({}); }, 'principal'), botao('Assinar termo', novoTermo)])
+    ];
+    if (!modelos.length) nos.push(semRegistros('Nenhum modelo cadastrado.'));
+    modelos.forEach(function (m) { nos.push(linhaLista(m.titulo, 'Modelo', null, function () { editarModelo(m); })); });
+    nos.push(el('h3', { className: 'module-title', textContent: 'Termos assinados' }));
+    if (!assinados.length) nos.push(semRegistros('Nenhum termo assinado ainda.'));
+    assinados.slice(0, MAX_LISTA).forEach(function (t) { nos.push(cartaoAtendimento(t, true)); });
+    mostrar('Termos', nos, null, 'modulo', 'Modelos e documentos assinados');
   }
 
   // Opções padrão + tudo que já foi digitado nesse campo (vem dos registros, então vale em todos os aparelhos).
@@ -337,7 +490,7 @@
       entradas[c.id] = campo;
       form.append(el('label', { textContent: c.rotulo + (c.obrigatorio ? ' *' : ''), htmlFor: campo.id }), campo);
     });
-    var salvarBtn = el('button', { type: 'submit', className: 'principal', textContent: 'Salvar' });
+    var salvarBtn = el('button', { type: 'submit', className: 'botao principal', textContent: 'Salvar' });
     form.append(el('div', { className: 'linha' }, [salvarBtn]));
     form.onsubmit = async function (ev) {
       ev.preventDefault();
@@ -361,7 +514,8 @@
       }
       else abrir(reg.paciente_id, chave);
     };
-    mostrar(e.titulo, [form], aoVoltar, 'formulario');
+    form.className = 'formulario';
+    mostrar(e.titulo, [form], aoVoltar, 'formulario', registro.paciente_id ? nomeDe(registro.paciente_id) : (registro.id ? registro.nome : 'Novo cadastro'));
   }
 
   // Grava no aparelho e agenda o envio. A memória é atualizada antes de gravar,
@@ -387,49 +541,57 @@
   var NO_HISTORICO = { avaliacoes: true, planos: true, termos: true };
 
   function mostrarCampos(chave, r, alvo) {
+    var grade = el('div', { className: 'campos' });
     ENTIDADES[chave].campos.forEach(function (c) {
       var v = c.tipo === 'date' ? dataBR(r[c.id]) : r[c.id];
-      alvo.append(el('label', { textContent: c.rotulo }), el('div', { className: 'valor', textContent: v || '—' }));
+      grade.append(el('div', {}, [el('label', { textContent: c.rotulo }), el('div', { className: 'valor', textContent: v || '—' })]));
     });
+    alvo.append(grade);
   }
 
   function fotosDa(av) { return lista('fotos', function (f) { return f.avaliacao_id === av.id; }).sort(maisRecentes); }
 
   // Um cartão para qualquer atendimento (avaliação, plano ou termo); tocar abre o registro.
-  function cartaoAtendimento(r) {
-    var titulo, texto, acao;
+  // comPaciente: nas listas gerais dos módulos, mostra de qual paciente é.
+  function cartaoAtendimento(r, comPaciente) {
+    var titulo, texto, selo, ouro = false, acao;
+    var voltarPara = estado.voltarDetalhe || ficha;
     if (r.entidade === 'avaliacoes') {
       var n = fotosDa(r).length;
       titulo = r.tipo || 'Avaliação';
-      texto = [String(r.anotacoes || '').slice(0, 120), n ? '📷 ' + n + ' foto(s)' : ''].filter(Boolean).join(' · ');
+      texto = [String(r.anotacoes || '').slice(0, 120), n ? n + ' foto(s)' : ''].filter(Boolean).join(' • ');
+      selo = 'Avaliação';
       acao = function () { verAvaliacao(r); };
     } else if (r.entidade === 'planos') {
-      titulo = 'Plano de tratamento' + (r.status ? ' (' + r.status + ')' : '');
+      titulo = 'Plano de tratamento';
       texto = String(r.objetivo || '').slice(0, 120);
-      acao = function () { formulario('planos', r, ficha); };
+      selo = r.status || 'Plano';
+      acao = function () { formulario('planos', r, voltarPara); };
     } else {
-      titulo = 'Termo: ' + r.titulo;
+      titulo = r.titulo;
       texto = r.arquivo_id ? 'PDF salvo na nuvem' : '⏳ aguardando envio para a nuvem';
+      selo = 'Termo'; ouro = !r.arquivo_id;
       acao = function () { verTermo(r); };
     }
-    return el('button', { type: 'button', className: 'cartao', onclick: acao },
-      [el('strong', { textContent: dataBR(r.data) + ' — ' + titulo }), el('small', { textContent: texto })]);
+    var cabeca = dataBR(r.data) + ' • ' + (comPaciente ? nomeDe(r.paciente_id) + ' • ' : '') + titulo;
+    return linhaLista(cabeca, texto, selo, function () { estado.ficha = r.paciente_id; acao(); }, ouro);
   }
 
   function historico(p, corpo) {
     var itens = [];
     estado.registros.forEach(function (r) { if (r.paciente_id === p.id && NO_HISTORICO[r.entidade]) itens.push(r); });
     itens.sort(maisRecentes);
-    corpo.append(el('h2', { textContent: 'Histórico de atendimento' }));
+    corpo.append(el('h3', { className: 'module-title', textContent: 'Histórico de atendimento' }));
     if (!itens.length) corpo.append(el('p', { className: 'vazio', textContent: 'Nenhum atendimento ainda.' }));
     itens.forEach(function (r) { corpo.append(cartaoAtendimento(r)); });
   }
 
   function ficha() {
     var p = estado.registros.get(estado.ficha);
-    if (!p) return inicio();
+    if (!p) return (estado.voltarLista || inicio)();
     if (!ABAS[estado.aba]) estado.aba = 'dados';
-    var abas = el('div', { className: 'linha abas' }, Object.keys(ABAS).map(function (k) {
+    estado.voltarDetalhe = ficha;
+    var abas = el('div', { className: 'abas' }, Object.keys(ABAS).map(function (k) {
       var b = botao(ABAS[k], function () { estado.aba = k; ficha(); });
       b.setAttribute('aria-selected', String(k === estado.aba));
       return b;
@@ -449,7 +611,7 @@
       if (!itens.length) corpo.append(el('p', { className: 'vazio', textContent: 'Nenhum registro ainda.' }));
       itens.forEach(function (r) { corpo.append(cartaoAtendimento(r)); });
     }
-    mostrar(p.nome, [abas, corpo], inicio, 'ficha');
+    mostrar(p.nome, [abas, corpo], estado.voltarLista || inicio, 'ficha', 'Ficha da paciente');
   }
 
   // Avaliação aberta: dados + as fotos dela.
@@ -459,9 +621,9 @@
     var corpo = el('div');
     mostrarCampos('avaliacoes', av, corpo);
     corpo.append(el('div', { className: 'linha' }, [botao('Editar', function () { formulario('avaliacoes', av, function () { verAvaliacao(av); }); }, 'principal')]));
-    corpo.append(el('h2', { textContent: 'Fotos' }));
+    corpo.append(el('h3', { className: 'module-title', textContent: 'Fotos' }));
     blocoFotos(av, corpo);
-    mostrar((av.tipo || 'Avaliação') + ' — ' + dataBR(av.data), [corpo], ficha, 'avaliacao');
+    mostrar((av.tipo || 'Avaliação') + ' — ' + dataBR(av.data), [corpo], estado.voltarDetalhe || ficha, 'avaliacao', nomeDe(av.paciente_id));
   }
 
   // ---------- fotos ----------
@@ -564,15 +726,11 @@
       corpo.append(el('label', { textContent: 'Modelo de termo', htmlFor: 't_modelo' }), sel,
         el('div', { className: 'linha' }, [botao('Abrir para assinatura', function () { assinatura(p, estado.registros.get(sel.value)); }, 'principal')]));
     } else {
-      corpo.append(el('p', { className: 'vazio', textContent: 'Nenhum modelo de termo. Cadastre em "Modelos de termos", na tela inicial.' }));
+      corpo.append(el('p', { className: 'vazio', textContent: 'Nenhum modelo de termo. Cadastre no módulo Termos, no menu.' }));
     }
     var termos = lista('termos', function (r) { return r.paciente_id === p.id; }).sort(maisRecentes);
     if (!termos.length) corpo.append(el('p', { className: 'vazio', textContent: 'Nenhum termo assinado ainda.' }));
-    termos.forEach(function (t) {
-      corpo.append(el('button', { type: 'button', className: 'cartao', onclick: function () { verTermo(t); } }, [
-        el('strong', { textContent: dataBR(t.data) + ' — ' + t.titulo }),
-        el('small', { textContent: t.arquivo_id ? 'PDF salvo na nuvem' : '⏳ aguardando envio para a nuvem' })]));
-    });
+    termos.forEach(function (t) { corpo.append(cartaoAtendimento(t)); });
   }
 
   function assinatura(p, modelo) {
@@ -606,7 +764,7 @@
       el('div', { className: 'termo', textContent: texto }),
       el('label', { textContent: 'Assine com o dedo' }), canvas,
       el('div', { className: 'linha' }, [botao('Limpar', limpar), confirmar])
-    ], ficha, 'assinatura');
+    ], ficha, 'assinatura', p.nome);
     limpar();
   }
 
@@ -628,21 +786,10 @@
       el('p', { className: 'ajuda', textContent: 'Assinado na tela em ' + t.assinado_em + '. ' +
         (t.arquivo_id ? 'O PDF está salvo na nuvem (Drive).' : 'Aguardando envio para a nuvem; o PDF é gerado lá.') }),
       pdf
-    ], ficha, 'termo');
+    ], estado.voltarDetalhe || ficha, 'termo', nomeDe(t.paciente_id));
     var assin = null;
     try { assin = await Cofre.lerArquivo(t.id); } catch (e) { /* bloqueado no meio */ }
     if (assin && estado.tela === 'termo') area.append(el('img', { src: urlDe(assin), alt: 'Assinatura', className: 'assinatura-img' }));
-  }
-
-  function telaModelos() {
-    var modelos = lista('modelos').sort(porTitulo);
-    mostrar('Modelos de termos', [
-      el('p', { className: 'ajuda', textContent: 'O texto dos termos deve ser revisado por quem responde por eles. ' +
-        'Use {{nome}}, {{cpf}} e {{data}}: são preenchidos na hora da assinatura. Mudar um modelo não altera termos já assinados.' }),
-      el('div', { className: 'linha' }, [botao('+ Novo modelo', function () { editarModelo({}); }, 'principal')])
-    ].concat(modelos.map(function (m) {
-      return el('button', { type: 'button', className: 'cartao', textContent: m.titulo, onclick: function () { editarModelo(m); } });
-    })), inicio, 'modelos');
   }
 
   function editarModelo(m) {
@@ -656,13 +803,13 @@
       salvar.disabled = true;
       if (!await salvarRegistro(reg)) { salvar.disabled = false; return; }
       avisar('Salvo.');
-      telaModelos();
+      moduloTermos();
     }, 'principal');
     mostrar('Modelo de termo', [
       el('label', { textContent: 'Título', htmlFor: 'm_tit' }), titulo,
       el('label', { textContent: 'Texto', htmlFor: 'm_txt' }), texto,
       el('div', { className: 'linha' }, [salvar])
-    ], telaModelos, 'formulario');
+    ], moduloTermos, 'formulario', 'Termos');
   }
 
   // ---------- partida ----------
