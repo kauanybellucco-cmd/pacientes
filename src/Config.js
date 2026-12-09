@@ -20,28 +20,14 @@ var ENTIDADES = {
       { id: 'email', rotulo: 'E-mail', tipo: 'email' }
     ]
   },
+  // Avaliações = consultas e acompanhamentos (as fichas de anamnese e reavaliação entram aqui depois).
+  // As fotos ficam dentro de cada avaliação.
   avaliacoes: {
     aba: 'Avaliacoes', titulo: 'Avaliação',
     campos: [
       { id: 'data', rotulo: 'Data', tipo: 'date', obrigatorio: true },
-      { id: 'queixa', rotulo: 'Queixa principal', tipo: 'textarea', obrigatorio: true },
-      { id: 'saude', rotulo: 'Histórico de saúde', tipo: 'textarea' },
-      { id: 'alergias', rotulo: 'Alergias', tipo: 'textarea' },
-      { id: 'medicamentos', rotulo: 'Medicamentos em uso', tipo: 'textarea' },
-      { id: 'gestante', rotulo: 'Gestante ou amamentando', tipo: 'select', opcoes: ['Não', 'Sim', 'Não se aplica'] },
-      { id: 'habitos', rotulo: 'Hábitos (sono, água, sol, fumo)', tipo: 'textarea' },
-      { id: 'analise', rotulo: 'Análise da profissional', tipo: 'textarea' }
-    ]
-  },
-  consultas: {
-    aba: 'Consultas', titulo: 'Consulta',
-    campos: [
-      { id: 'data', rotulo: 'Data', tipo: 'date', obrigatorio: true },
-      { id: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: ['Consulta', 'Procedimento', 'Retorno'] },
-      { id: 'procedimento', rotulo: 'Procedimento realizado', tipo: 'text' },
-      { id: 'produtos', rotulo: 'Produtos usados (marca, lote, validade)', tipo: 'textarea' },
-      { id: 'relatorio', rotulo: 'Relatório do atendimento', tipo: 'textarea', obrigatorio: true },
-      { id: 'orientacoes', rotulo: 'Orientações ao paciente', tipo: 'textarea' },
+      { id: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: ['Consulta - anamnese', 'Consulta - reavaliação', 'Acompanhamento'] },
+      { id: 'anotacoes', rotulo: 'Anotações', tipo: 'textarea' },
       { id: 'retorno', rotulo: 'Data de retorno', tipo: 'date' }
     ]
   },
@@ -63,7 +49,7 @@ var ENTIDADES = {
 var EXTRAS = {
   modelos: { aba: 'Termos_Modelos', campos: ['titulo', 'texto'], comPaciente: false, servidor: [] },
   termos: { aba: 'Termos_Assinados', campos: ['modelo_id', 'titulo', 'texto', 'data', 'assinado_em'], comPaciente: true, servidor: ['arquivo_id', 'link'] },
-  fotos: { aba: 'Fotos', campos: ['momento', 'data'], comPaciente: true, servidor: ['arquivo_id', 'link'] }
+  fotos: { aba: 'Fotos', campos: ['avaliacao_id', 'momento', 'data'], comPaciente: true, servidor: ['arquivo_id', 'link'] }
 };
 
 /** Descrição única de qualquer tabela sincronizada. */

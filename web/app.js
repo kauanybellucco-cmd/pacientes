@@ -9,7 +9,7 @@
   var MAX_LISTA = 100;
 
   var estado = novoEstado();
-  function novoEstado() { return { registros: new Map(), ficha: null, aba: 'dados', tela: null, busca: '', sinc: 'ok', sincErro: '' }; }
+  function novoEstado() { return { registros: new Map(), ficha: null, aba: 'dados', avaliacao: null, tela: null, busca: '', sinc: 'ok', sincErro: '' }; }
   var tela = document.getElementById('tela');
   var voltar = document.getElementById('voltar');
   var bloquearBtn = document.getElementById('bloquear');
@@ -232,6 +232,7 @@
     await Cofre.gravarDaNuvem(novos);
     if (estado.tela === 'lista') inicio();
     else if (estado.tela === 'ficha') ficha();
+    else if (estado.tela === 'avaliacao' && estado.registros.get(estado.avaliacao)) verAvaliacao(estado.registros.get(estado.avaliacao));
   }
 
   async function atualizarStatus() {
@@ -338,7 +339,13 @@
       salvarBtn.disabled = true;
       if (!await salvarRegistro(reg)) { salvarBtn.disabled = false; return; }
       avisar('Salvo.');
-      if (chave === 'pacientes') abrir(reg.id, 'dados'); else abrir(reg.paciente_id, chave);
+      if (chave === 'pacientes') abrir(reg.id, 'dados');
+      else if (chave === 'avaliacoes') {  // abre a avaliação salva, para já poder pôr as fotos
+        estado.ficha = reg.paciente_id;
+        if (!registro.id) estado.aba = 'avaliacoes';
+        verAvaliacao(reg);
+      }
+      else abrir(reg.paciente_id, chave);
     };
     mostrar(e.titulo, [form], aoVoltar, 'formulario');
   }
@@ -362,40 +369,85 @@
   function abrir(id, aba) { estado.ficha = id; estado.aba = aba; ficha(); }
   function maisRecentes(a, b) { return String(b.data).localeCompare(String(a.data)) || String(b.criado_em).localeCompare(String(a.criado_em)); }
 
+  var ABAS = { dados: 'Cadastro', avaliacoes: 'Avaliações', planos: 'Planos', termos: 'Termos' };
+  var NO_HISTORICO = { avaliacoes: true, planos: true, termos: true };
+
+  function mostrarCampos(chave, r, alvo) {
+    ENTIDADES[chave].campos.forEach(function (c) {
+      var v = c.tipo === 'date' ? dataBR(r[c.id]) : r[c.id];
+      alvo.append(el('label', { textContent: c.rotulo }), el('div', { className: 'valor', textContent: v || '—' }));
+    });
+  }
+
+  function fotosDa(av) { return lista('fotos', function (f) { return f.avaliacao_id === av.id; }).sort(maisRecentes); }
+
+  // Um cartão para qualquer atendimento (avaliação, plano ou termo); tocar abre o registro.
+  function cartaoAtendimento(r) {
+    var titulo, texto, acao;
+    if (r.entidade === 'avaliacoes') {
+      var n = fotosDa(r).length;
+      titulo = r.tipo || 'Avaliação';
+      texto = [String(r.anotacoes || '').slice(0, 120), n ? '📷 ' + n + ' foto(s)' : ''].filter(Boolean).join(' · ');
+      acao = function () { verAvaliacao(r); };
+    } else if (r.entidade === 'planos') {
+      titulo = 'Plano de tratamento' + (r.status ? ' (' + r.status + ')' : '');
+      texto = String(r.objetivo || '').slice(0, 120);
+      acao = function () { formulario('planos', r, ficha); };
+    } else {
+      titulo = 'Termo: ' + r.titulo;
+      texto = r.arquivo_id ? 'PDF salvo na nuvem' : '⏳ aguardando envio para a nuvem';
+      acao = function () { verTermo(r); };
+    }
+    return el('button', { type: 'button', className: 'cartao', onclick: acao },
+      [el('strong', { textContent: dataBR(r.data) + ' — ' + titulo }), el('small', { textContent: texto })]);
+  }
+
+  function historico(p, corpo) {
+    var itens = [];
+    estado.registros.forEach(function (r) { if (r.paciente_id === p.id && NO_HISTORICO[r.entidade]) itens.push(r); });
+    itens.sort(maisRecentes);
+    corpo.append(el('h2', { textContent: 'Histórico de atendimento' }));
+    if (!itens.length) corpo.append(el('p', { className: 'vazio', textContent: 'Nenhum atendimento ainda.' }));
+    itens.forEach(function (r) { corpo.append(cartaoAtendimento(r)); });
+  }
+
   function ficha() {
     var p = estado.registros.get(estado.ficha);
     if (!p) return inicio();
-    var nomes = { dados: 'Dados', avaliacoes: 'Avaliações', consultas: 'Consultas', planos: 'Planos', fotos: 'Fotos', termos: 'Termos' };
-    var abas = el('div', { className: 'linha abas' }, Object.keys(nomes).map(function (k) {
-      var b = botao(nomes[k], function () { estado.aba = k; ficha(); });
+    if (!ABAS[estado.aba]) estado.aba = 'dados';
+    var abas = el('div', { className: 'linha abas' }, Object.keys(ABAS).map(function (k) {
+      var b = botao(ABAS[k], function () { estado.aba = k; ficha(); });
       b.setAttribute('aria-selected', String(k === estado.aba));
       return b;
     }));
     var corpo = el('div');
     var k = estado.aba;
     if (k === 'dados') {
-      ENTIDADES.pacientes.campos.forEach(function (c) {
-        var v = c.tipo === 'date' ? dataBR(p[c.id]) : p[c.id];
-        corpo.append(el('label', { textContent: c.rotulo }), el('div', { className: 'valor', textContent: v || '—' }));
-      });
-      corpo.append(el('div', { className: 'linha' }, [botao('Editar', function () { formulario('pacientes', p, ficha); }, 'principal')]));
-    } else if (k === 'fotos') {
-      abaFotos(p, corpo);
+      mostrarCampos('pacientes', p, corpo);
+      corpo.append(el('div', { className: 'linha' }, [botao('Editar cadastro', function () { formulario('pacientes', p, ficha); }, 'principal')]));
+      historico(p, corpo);
     } else if (k === 'termos') {
       abaTermos(p, corpo);
     } else {
-      var e = ENTIDADES[k];
-      corpo.append(el('div', { className: 'linha' }, [botao('+ Adicionar', function () { formulario(k, { paciente_id: p.id }, ficha); }, 'principal')]));
-      var itens = lista(k, function (r) { return r.paciente_id === p.id; })
-        .sort(function (a, b) { return String(b.data).localeCompare(String(a.data)) || String(b.criado_em).localeCompare(String(a.criado_em)); });
+      var novo = k === 'avaliacoes' ? '+ Nova avaliação' : '+ Novo plano';
+      corpo.append(el('div', { className: 'linha' }, [botao(novo, function () { formulario(k, { paciente_id: p.id }, ficha); }, 'principal')]));
+      var itens = lista(k, function (r) { return r.paciente_id === p.id; }).sort(maisRecentes);
       if (!itens.length) corpo.append(el('p', { className: 'vazio', textContent: 'Nenhum registro ainda.' }));
-      itens.forEach(function (r) {
-        var resumo = r.queixa || r.procedimento || r.relatorio || r.objetivo || '';
-        corpo.append(el('button', { type: 'button', className: 'cartao', onclick: function () { formulario(k, r, ficha); } },
-          [el('strong', { textContent: dataBR(r.data) + ' — ' + e.titulo }), el('small', { textContent: String(resumo).slice(0, 120) })]));
-      });
+      itens.forEach(function (r) { corpo.append(cartaoAtendimento(r)); });
     }
     mostrar(p.nome, [abas, corpo], inicio, 'ficha');
+  }
+
+  // Avaliação aberta: dados + as fotos dela.
+  function verAvaliacao(av) {
+    av = estado.registros.get(av.id) || av;
+    estado.avaliacao = av.id;
+    var corpo = el('div');
+    mostrarCampos('avaliacoes', av, corpo);
+    corpo.append(el('div', { className: 'linha' }, [botao('Editar', function () { formulario('avaliacoes', av, function () { verAvaliacao(av); }); }, 'principal')]));
+    corpo.append(el('h2', { textContent: 'Fotos' }));
+    blocoFotos(av, corpo);
+    mostrar((av.tipo || 'Avaliação') + ' — ' + dataBR(av.data), [corpo], ficha, 'avaliacao');
   }
 
   // ---------- fotos ----------
@@ -437,13 +489,13 @@
     return b;
   }
 
-  function abaFotos(p, corpo) {
+  function blocoFotos(av, corpo) {
     var momento = el('select', { id: 'f_momento' }, [el('option', { value: 'antes', textContent: 'Antes' }), el('option', { value: 'depois', textContent: 'Depois' })]);
     var arquivo = el('input', { type: 'file', accept: 'image/*', id: 'f_arq' });
-    arquivo.onchange = function () { var f = arquivo.files[0]; arquivo.value = ''; if (f) adicionarFoto(p, f, momento.value); };
+    arquivo.onchange = function () { var f = arquivo.files[0]; arquivo.value = ''; if (f) adicionarFoto(av, f, momento.value); };
     corpo.append(el('label', { textContent: 'Momento', htmlFor: 'f_momento' }), momento,
       el('label', { textContent: 'Tirar ou escolher foto', htmlFor: 'f_arq' }), arquivo);
-    var fotos = lista('fotos', function (r) { return r.paciente_id === p.id; }).sort(maisRecentes);
+    var fotos = fotosDa(av);
     if (!fotos.length) return corpo.append(el('p', { className: 'vazio', textContent: 'Nenhuma foto ainda.' }));
     if (fotos.some(function (r) { return !r.arquivo_id; })) corpo.append(el('p', { className: 'ajuda', textContent: '⏳ = ainda não enviada para a nuvem' }));
     var grade = el('div', { className: 'grade' });
@@ -455,22 +507,28 @@
     corpo.append(grade);
   }
 
-  async function adicionarFoto(p, file, momento) {
+  async function adicionarFoto(av, file, momento) {
     avisar('Preparando foto...');
     try {
       var cheia = await reduzirImagem(file, 1600, 0.82);
       var mini = await reduzirImagem(cheia, 320, 0.7);
       var agora = new Date().toISOString();
-      var reg = { id: crypto.randomUUID(), entidade: 'fotos', paciente_id: p.id, momento: momento, data: hoje(), criado_em: agora, atualizado_em: agora };
+      var reg = {
+        id: crypto.randomUUID(), entidade: 'fotos', paciente_id: av.paciente_id, avaliacao_id: av.id,
+        momento: momento, data: hoje(), criado_em: agora, atualizado_em: agora
+      };
       if (!await salvarRegistro(reg, [{ id: reg.id, blob: cheia, enviar: 'fotos' }, { id: 'mini_' + reg.id, blob: mini }])) return;
       avisar('Foto salva.');
-      if (estado.tela === 'ficha' && estado.ficha === p.id) ficha();
+      if (estado.tela === 'avaliacao' && estado.avaliacao === av.id) verAvaliacao(av);
     } catch (e) { avisar(e.message); }
   }
 
   async function verFoto(r) {
     var area = el('div', { className: 'foto-cheia' }, [el('p', { className: 'vazio', textContent: 'Carregando...' })]);
-    mostrar(rotuloFoto(r), [area], ficha, 'foto');
+    mostrar(rotuloFoto(r), [area], function () {
+      var av = estado.registros.get(r.avaliacao_id);
+      if (av) verAvaliacao(av); else ficha();
+    }, 'foto');
     var b = null;
     try { b = await fotoCheia(r); } catch (e) { /* bloqueado no meio */ }
     if (estado.tela !== 'foto') return;

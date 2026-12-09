@@ -20,6 +20,11 @@ web/ (o app):
   Tipo `sugestao` (ex.: profissão): texto livre com lista = opcoes + valores já digitados nos registros.
   Cadastro do paciente definido pela dona (08/12/2026): só nome obrigatório; validações ficam para depois.
   Coluna antiga "observacoes" pode ficar vazia na planilha (o servidor só acrescenta colunas, não apaga).
+  Estrutura da ficha definida pela dona (08/12/2026): abas Cadastro (dados + histórico de atendimento com tudo do
+  paciente), Avaliações (consultas e acompanhamentos juntos; fotos ficam dentro de cada avaliação, campo
+  avaliacao_id), Planos (o que se apresenta à paciente após a consulta), Termos. A entidade "consultas" foi
+  retirada (a aba Consultas da planilha ficou vazia). Fichas de anamnese/reavaliação: a dona vai enviar os campos.
+  Próximo sobre termos: acompanhar documentos pendentes para não caírem no esquecimento.
 - cofre.js: banco local criptografado (AES-GCM, PBKDF2), usuário/PIN local, bloqueio por tentativas, fila de envio,
   segredos (token da nuvem). Gravações em série (emOrdem) para uma versão antiga nunca sobrescrever a nova.
   Lojas: registros, fila (registros a enviar), arquivos (fotos, miniaturas `mini_<id>`, assinaturas; criptografados),
