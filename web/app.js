@@ -79,7 +79,7 @@
   var MODULOS = [
     { id: 'inicio', icone: '⌂', nome: 'Visão geral', descricao: 'Seu espaço de gestão e cuidado integrativo.', abrir: function () { visaoGeral(); } },
     { id: 'pacientes', icone: '♙', nome: 'Pacientes', descricao: 'Cadastro e histórico de atendimento', abrir: function () { inicio(); } },
-    { id: 'avaliacoes', icone: '▦', nome: 'Avaliações', descricao: 'Anamnese, reavaliação e acompanhamento, com as fotos', abrir: function () { moduloAvaliacoes(); } },
+    { id: 'avaliacoes', icone: '▦', nome: 'Avaliações', descricao: 'Consultas e reavaliações, com as fotos', abrir: function () { moduloAvaliacoes(); } },
     { id: 'planos', icone: '▤', nome: 'Planos de tratamento', descricao: 'O que é apresentado à paciente depois da consulta', abrir: function () { moduloPlanos(); } },
     { id: 'termos', icone: '▥', nome: 'Termos', descricao: 'Modelos e documentos assinados', abrir: function () { moduloTermos(); } }
   ];
@@ -394,7 +394,7 @@
       el('h2', { className: 'section-title', textContent: 'Visão geral' }),
       el('div', { className: 'stats' }, [
         indicador('Pacientes', pacientes.length, 'Cadastradas'),
-        indicador('Avaliações no mês', avaliacoes.filter(function (r) { return String(r.data).slice(0, 7) === mes; }).length, 'Consultas e acompanhamentos'),
+        indicador('Avaliações no mês', avaliacoes.filter(function (r) { return String(r.data).slice(0, 7) === mes; }).length, 'Consultas e reavaliações'),
         indicador('Planos em andamento', andamento.length, 'Tratamentos ativos'),
         indicador('Termos assinados', termos.length, 'Documentos')
       ]),
@@ -426,11 +426,49 @@
   function listaGeral(entidade) {
     return lista(entidade).sort(maisRecentes);
   }
+  // Filtro por tipo (Todas / Consulta / Reavaliação) e período; fica guardado enquanto o app está aberto.
   function moduloAvaliacoes() {
     estado.modulo = 'avaliacoes'; estado.voltarLista = moduloAvaliacoes; estado.voltarDetalhe = moduloAvaliacoes;
-    var itens = listaGeral('avaliacoes');
-    mostrar('Consultas e acompanhamentos', itens.length ? itens.slice(0, MAX_LISTA).map(function (r) { return cartaoAtendimento(r, true); })
-      : [semRegistros('Nenhuma avaliação ainda.')], null, 'modulo', 'Avaliações', [botao('+ Nova avaliação', novaAvaliacao, 'principal')]);
+    var f = estado.filtroAval || (estado.filtroAval = { tipo: '', de: '', ate: '' });
+    var todos = listaGeral('avaliacoes');
+    var resultado = el('div'), contagem = el('small', { className: 'contagem' });
+    var tipos = el('div', { className: 'abas filtro-tipos' }, [['', 'Todas'], ['Consulta', 'Consultas'], ['Reavaliação', 'Reavaliações']].map(function (t) {
+      return botao(t[1], function () { f.tipo = t[0]; marcar(); filtrar(); });
+    }));
+    var de = el('input', { type: 'date', value: f.de, onchange: function () { f.de = de.value; filtrar(); } });
+    var ate = el('input', { type: 'date', value: f.ate, onchange: function () { f.ate = ate.value; filtrar(); } });
+    function periodo(rotulo, dias) {
+      return botao(rotulo, function () {
+        var d = new Date(); d.setDate(d.getDate() - dias);
+        f.de = de.value = dias === 'mes' ? hoje().slice(0, 8) + '01' : d.toLocaleDateString('en-CA'); f.ate = ate.value = ''; filtrar();
+      });
+    }
+    var limpar = botao('Limpar filtros', function () { f.tipo = f.de = f.ate = ''; de.value = ate.value = ''; marcar(); filtrar(); }, 'discreto');
+    function marcar() { [].forEach.call(tipos.children, function (b, i) { b.setAttribute('aria-selected', String(['', 'Consulta', 'Reavaliação'][i] === f.tipo)); }); }
+    function filtrar() {
+      var achados = todos.filter(function (r) {
+        var d = String(r.data || '');
+        return (!f.tipo || r.tipo === f.tipo) && (!f.de || d >= f.de) && (!f.ate || d <= f.ate);
+      });
+      contagem.textContent = achados.length + (achados.length === 1 ? ' avaliação' : ' avaliações');
+      limpar.hidden = !(f.tipo || f.de || f.ate);
+      var nos = achados.slice(0, MAX_LISTA).map(function (r) { return cartaoAtendimento(r, true); });
+      if (!achados.length) nos = [semRegistros(todos.length ? 'Nenhuma avaliação com esses filtros.' : 'Nenhuma avaliação ainda.')];
+      resultado.replaceChildren.apply(resultado, nos);
+    }
+    marcar(); filtrar();
+    mostrar('Consultas e reavaliações', [
+      el('div', { className: 'filtros' }, [
+        tipos,
+        el('div', { className: 'filtro-datas' }, [
+          el('label', {}, [el('span', { textContent: 'De' }), de]),
+          el('label', {}, [el('span', { textContent: 'Até' }), ate]),
+          el('div', { className: 'filtro-atalhos' }, [periodo('Últimos 30 dias', 30), periodo('Este mês', 'mes'), limpar])
+        ]),
+        contagem
+      ]),
+      resultado
+    ], null, 'modulo', 'Avaliações', [botao('+ Nova avaliação', novaAvaliacao, 'principal')]);
   }
   function moduloPlanos() {
     estado.modulo = 'planos'; estado.voltarLista = moduloPlanos; estado.voltarDetalhe = moduloPlanos;
@@ -676,9 +714,9 @@
     var voltarPara = estado.voltarDetalhe || ficha;
     if (r.entidade === 'avaliacoes') {
       var n = fotosDa(r).length;
-      titulo = r.tipo || 'Avaliação';
+      titulo = 'Avaliação';
       texto = [String(r.anotacoes || '').slice(0, 120), n ? n + ' foto(s)' : ''].filter(Boolean).join(' • ');
-      selo = 'Avaliação';
+      selo = r.tipo || 'Avaliação'; ouro = r.tipo === 'Reavaliação';
       acao = function () { verAvaliacao(r); };
     } else if (r.entidade === 'planos') {
       titulo = 'Plano de tratamento';

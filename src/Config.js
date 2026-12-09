@@ -32,7 +32,7 @@ var ENTIDADES = {
     aba: 'Avaliacoes', titulo: 'Avaliação',
     campos: [
       { id: 'data', rotulo: 'Data', tipo: 'date', obrigatorio: true },
-      { id: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: ['Consulta - anamnese', 'Consulta - reavaliação', 'Acompanhamento'] },
+      { id: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: ['Consulta', 'Reavaliação'] },
       { id: 'anotacoes', rotulo: 'Anotações', tipo: 'textarea' },
       { id: 'retorno', rotulo: 'Data de retorno', tipo: 'date' }
     ]

@@ -27,6 +27,8 @@ web/ (o app):
   avaliacao_id), Planos (o que se apresenta à paciente após a consulta), Termos. A entidade "consultas" foi
   retirada (a aba Consultas da planilha ficou vazia). Fichas de anamnese/reavaliação: a dona vai enviar os campos.
   Próximo sobre termos: acompanhar documentos pendentes para não caírem no esquecimento.
+  Avaliação (09/12/2026): tipos só Consulta e Reavaliação (filtro junto com período no módulo Avaliações);
+  data vem com o dia do lançamento. É o caderno de anotações da profissional; a dona vai enviar um roteiro.
   Visual (09/12/2026): fiel ao modelo HTML da dona (paleta oliva/dourado/creme, Georgia + Arial, menu lateral
   que vira coluna de ícones em telas < 700px, cabeçalho com título/subtítulo/perfil, cartões e selos do modelo).
   Menu = módulos: Visão geral, Pacientes, Avaliações, Planos de tratamento, Termos (+ Bloquear).
