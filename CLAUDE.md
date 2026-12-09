@@ -61,7 +61,10 @@ Para simular um 2º aparelho no teste, use http://127.0.0.1:8123 (outra origem =
    Linhas de teste (paciente "Maria Teste Fictícia") podem existir na planilha.
 3. [feita] Fotos e termos sem internet (assinatura guardada no aparelho; PDF gerado na nuvem ao enviar).
    Teste deixou na planilha/Drive: 1 termo assinado e 2 fotos de teste da "Maria Teste Fictícia".
-4. Publicar no GitHub Pages.
+4. [feita] Publicado: https://kauanybellucco-cmd.github.io/pacientes/ (repositório público kauanybellucco-cmd/pacientes).
+   `.github/workflows/pages.yml` publica só web/ a cada push na main que mexa em web/.
+   Commits com e-mail noreply do GitHub (não usar o e-mail pessoal). Push: `git push` (credencial já guardada).
+   Próximo: ativar com a profissional (gerarCodigoAtivacao) e, antes, decidir sobre apagar os dados de teste.
 Pendências antigas: campos reais da ficha de avaliação; termos reais (revisados por quem responde por eles);
 ligar a automação existente da ficha; PDF do plano e do relatório; excluir/inativar e histórico de alterações;
 comparação antes/depois; trocar o PIN.

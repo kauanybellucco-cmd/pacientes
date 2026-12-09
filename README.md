@@ -13,6 +13,11 @@
 
 Atualizar a nuvem depois de mudar `src/`: `clasp push` e `clasp update-deployment <código>` (o link continua o mesmo).
 
+## Publicar o app
+
+Endereço: https://kauanybellucco-cmd.github.io/pacientes/
+Cada `git push` que mude `web/` publica sozinho (GitHub Actions). Lembre de aumentar VERSAO em `web/sw.js`.
+
 ## Ativar o app
 
 1. No editor, execute `gerarCodigoAtivacao`. O código aparece no registro de execução e vale 30 minutos.
