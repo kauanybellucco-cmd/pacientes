@@ -104,7 +104,9 @@ Para simular um 2º aparelho no teste, use http://127.0.0.1:8123 (outra origem =
    acessos são registrados (LGPD). Link do vídeo não deve ficar visível: proposta = vídeos privados no Drive da dona,
    entregues pelo Apps Script só depois da senha (a página recebe o arquivo, sem link compartilhável). Limites:
    vídeos curtos e comprimidos (até ~25 MB cada), carregamento mais lento que o YouTube. YouTube "não listado"
-   seria mais leve, mas o link pode ser descoberto.
+   seria mais leve, mas o link pode ser descoberto. Paciente não precisa de conta Google.
+   Visual combinado: página com a identidade da clínica, boas-vindas com o nome, cartões por produto comprado,
+   player próprio + passo a passo escrito + avisos, botão de WhatsApp; textos editáveis pela dona no sistema.
 7. Agenda ligada ao Google Agenda (por último). Proposta já apresentada: agenda separada "Atendimentos KB" na conta
    dela, marcar a partir da paciente, situação do horário, botão de confirmação por WhatsApp. Faltam tipos/durações
    e horários de trabalho.
