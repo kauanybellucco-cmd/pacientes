@@ -4,7 +4,7 @@ Responda em português. O dono do projeto não é desenvolvedor: explique em lin
 Siga as decisões do dono; quando discordar tecnicamente, diga a ressalva, sem trocar a decisão dele pela sua.
 
 ## O que é
-Uso: só a profissional, em celular, tablet e computador. Requisito: custo zero. Sem módulo financeiro.
+Uso: só a profissional, em celular, tablet e computador. Requisito: custo zero. Sem módulo financeiro (caixa/contas); formação de preço e custos de produtos entram (pedido da dona, 09/12/2026).
 Requisitos do dono: parecer um app, entrar com usuário + PIN de 4 números (sem depender do login Google),
 resposta imediata ao clique e funcionar sem internet sem perder dados.
 
@@ -85,6 +85,18 @@ Para simular um 2º aparelho no teste, use http://127.0.0.1:8123 (outra origem =
    Dados de teste apagados da planilha e do Drive (pasta na lixeira) em 08/12/2026.
    Próximo: ativar com a profissional (gerarCodigoAtivacao).
    `clasp push` não apaga da nuvem um arquivo removido de src/: exclua também no editor do Apps Script.
+## Pendências definidas pela dona (09/12/2026), nesta ordem de lista
+1. Modelo de avaliação: a dona vai enviar o roteiro (avaliação = caderno de anotações; tipo Consulta/Reavaliação).
+2. Questionários (módulo próprio): a dona vai enviar os Google Forms atuais. Proposta já apresentada: modelos de
+   questionário; envio por WhatsApp/e-mail com link exclusivo de uso único e validade; página pública para a
+   paciente responder (com consentimento LGPD); respostas na ficha; situação Enviado/Respondido/Vencido.
+3. Lista de produtos com nomes genéricos, para montar o plano de tratamento mais rápido.
+4. Formação de preço: custos dos produtos para consultar rápido e montar propostas.
+5. Estoque.
+6. Agenda ligada ao Google Agenda (por último). Proposta já apresentada: agenda separada "Atendimentos KB" na conta
+   dela, marcar a partir da paciente, situação do horário, botão de confirmação por WhatsApp. Faltam tipos/durações
+   e horários de trabalho.
+
 Pendências antigas: campos reais da ficha de avaliação; termos reais (revisados por quem responde por eles);
 ligar a automação existente da ficha; PDF do plano e do relatório; excluir/inativar e histórico de alterações;
 comparação antes/depois; trocar o PIN.
