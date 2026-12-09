@@ -91,6 +91,11 @@ Para simular um 2º aparelho no teste, use http://127.0.0.1:8123 (outra origem =
    questionário; envio por WhatsApp/e-mail com link exclusivo de uso único e validade; página pública para a
    paciente responder (com consentimento LGPD); respostas na ficha; situação Enviado/Respondido/Vencido.
 3. Lista de produtos com nomes genéricos, para montar o plano de tratamento mais rápido.
+   Foco da dona: consulta + venda de homecare (procedimentos são exceção, ficam para depois).
+   Produto: nome genérico, nome comercial/marca, custo, rendimento (para a formação de preço) e duração estimada
+   de uso (para o lembrete de reposição).
+   Vendas por paciente: registrar o que foi vendido (sem intuito financeiro) para gerar alerta perto do fim da
+   duração do produto, com ação de lembrar a paciente (ex.: mensagem pronta no WhatsApp).
 4. Formação de preço: custos dos produtos para consultar rápido e montar propostas.
 5. Estoque.
 6. Agenda ligada ao Google Agenda (por último). Proposta já apresentada: agenda separada "Atendimentos KB" na conta
