@@ -17,6 +17,9 @@ Arquitetura "local primeiro":
 ## Arquivos
 web/ (o app):
 - config.js: campos de cada entidade (mesmos ids de src/Config.js = colunas da planilha; mude nos dois) e NUVEM.url.
+  Tipo `sugestao` (ex.: profissão): texto livre com lista = opcoes + valores já digitados nos registros.
+  Cadastro do paciente definido pela dona (08/12/2026): só nome obrigatório; validações ficam para depois.
+  Coluna antiga "observacoes" pode ficar vazia na planilha (o servidor só acrescenta colunas, não apaga).
 - cofre.js: banco local criptografado (AES-GCM, PBKDF2), usuário/PIN local, bloqueio por tentativas, fila de envio,
   segredos (token da nuvem). Gravações em série (emOrdem) para uma versão antiga nunca sobrescrever a nova.
   Lojas: registros, fila (registros a enviar), arquivos (fotos, miniaturas `mini_<id>`, assinaturas; criptografados),
