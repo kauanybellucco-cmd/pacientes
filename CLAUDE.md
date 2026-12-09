@@ -1,0 +1,67 @@
+# Sistema de gestão de pacientes (estética)
+
+Responda em português. O dono do projeto não é desenvolvedor: explique em linguagem simples.
+Siga as decisões do dono; quando discordar tecnicamente, diga a ressalva, sem trocar a decisão dele pela sua.
+
+## O que é
+Uso: só a profissional, em celular, tablet e computador. Requisito: custo zero. Sem módulo financeiro.
+Requisitos do dono: parecer um app, entrar com usuário + PIN de 4 números (sem depender do login Google),
+resposta imediata ao clique e funcionar sem internet sem perder dados.
+
+Arquitetura "local primeiro":
+- `web/`: app instalável (PWA), publicado no GitHub Pages (código público, nenhum dado no código).
+  Dados ficam no aparelho (IndexedDB), criptografados com chave derivada do PIN; tela responde sem esperar a rede.
+- Nuvem: planilha Google (banco) + Drive (pasta por paciente), via Apps Script (`src/`).
+  Cada gravação local entra numa fila, que a sincronização envia quando houver internet.
+
+## Arquivos
+web/ (o app):
+- config.js: campos de cada entidade (mesmos ids de src/Config.js = colunas da planilha; mude nos dois) e NUVEM.url.
+- cofre.js: banco local criptografado (AES-GCM, PBKDF2), usuário/PIN local, bloqueio por tentativas, fila de envio,
+  segredos (token da nuvem). Gravações em série (emOrdem) para uma versão antiga nunca sobrescrever a nova.
+  Lojas: registros, fila (registros a enviar), arquivos (fotos, miniaturas `mini_<id>`, assinaturas; criptografados),
+  envios (arquivos a enviar). gravar(reg, anexos) grava registro + arquivos + filas numa só transação.
+- sincronia.js: envia a fila (só tira da fila o que a nuvem confirmou), depois os arquivos (um por vez),
+  depois recebe mudanças desde o cursor `desde`. baixarArquivo traz foto/PDF da nuvem sob demanda.
+- app.js: telas (pacientes, fichas, fotos, termos com assinatura, modelos de termo). index.html (com CSP),
+  estilos.css, manifest.webmanifest, ícones. Fotos reduzidas a 1600 px (JPEG) no aparelho; miniatura de 320 px.
+- sw.js: guarda o app no aparelho. **Ao mudar qualquer arquivo de web/, aumente VERSAO em sw.js.**
+  O app recarrega sozinho na versão nova quando está trancado.
+src/ (Apps Script, enviado com `clasp push`; depois `clasp update-deployment <id>` mantém o mesmo link):
+- Config.js: ENTIDADES (formulários) + EXTRAS (modelos, termos, fotos); tabela_(chave) descreve qualquer uma.
+  Campos `servidor` (pasta_id, arquivo_id, link) só o servidor grava.
+- Setup.js (planilha, pastas, backup semanal), Db.js (planilha; colunas_, abaGarantida_, garantirColunas_).
+- Acesso.js: usuário + PIN da nuvem, bloqueio crescente (5 erros: 15 min, dobrando até 24 h) com e-mail de alerta,
+  token por aparelho (90 dias), gerarCodigoAtivacao / redefinirAcesso (rodar no editor).
+- Sync.js: doPost (entrar, enviar, receber, enviarArquivo, baixarArquivo). Conflito: vale o atualizado_em mais
+  recente. Coluna sincronizado_em = cursor (na 1ª carga, desde=0, vêm também linhas sem ela).
+  enviarArquivo: foto (só JPEG) vai para a pasta do paciente no Drive (criada na hora); assinatura (só PNG) vira
+  PDF do termo, gerado na nuvem a partir do texto assinado, com código de verificação. Pedido repetido não duplica.
+antigo/: telas antigas do Apps Script, fora de src/ para não ficarem públicas (só referência).
+Antes de rodar função no editor do Apps Script depois de um `clasp push`, recarregue a página do editor
+(uma aba antiga pode salvar o código velho por cima).
+ferramentas/servidor-local.js: servidor de teste (`.claude/launch.json` da pasta acima, nome "app-local").
+Para simular um 2º aparelho no teste, use http://127.0.0.1:8123 (outra origem = outro banco local).
+
+## Regras (dados de saúde, LGPD)
+- Não colocar dados reais de pacientes no código, em testes, no git ou na conversa. Testar só com pacientes fictícios.
+- Nada de senhas, chaves ou tokens no código (o repositório é público). Conferir o que vai ao git antes de cada envio.
+- Nas telas, não usar innerHTML com dados digitados (usar el()). Manter a Content-Security-Policy do index.html.
+- Nada gravado em texto aberto no aparelho, exceto o nome de usuário. Nunca apagar da fila antes da nuvem confirmar.
+- Gravar na planilha só por inserir_/atualizar_ (evita injeção de fórmula). Funções internas do Apps Script terminam em `_`.
+- Apps Script com `access: ANYONE_ANONYMOUS` (decisão do dono, ciente do risco): toda função sem `_` pode ser
+  chamada por qualquer um se houver página HTML servida. Não servir HTML (doGet responde só "ok");
+  toda ação do doPost, exceto entrar, exige token válido. Erros inesperados não devolvem detalhes.
+- Linhas editadas à mão na planilha não chegam aos aparelhos (falta sincronizado_em).
+- PIN de 4 números protege pouco contra quem copiar o aparelho: a senha de tela do aparelho é obrigatória (orientar).
+
+## Etapas
+1. [feita] App instalável, usuário + PIN, cadastro e fichas funcionando sem internet.
+2. [feita] Sincronização com a planilha (enviar fila, baixar em outro aparelho, recuperar após "Esqueci o PIN").
+   Linhas de teste (paciente "Maria Teste Fictícia") podem existir na planilha.
+3. [feita] Fotos e termos sem internet (assinatura guardada no aparelho; PDF gerado na nuvem ao enviar).
+   Teste deixou na planilha/Drive: 1 termo assinado e 2 fotos de teste da "Maria Teste Fictícia".
+4. Publicar no GitHub Pages.
+Pendências antigas: campos reais da ficha de avaliação; termos reais (revisados por quem responde por eles);
+ligar a automação existente da ficha; PDF do plano e do relatório; excluir/inativar e histórico de alterações;
+comparação antes/depois; trocar o PIN.

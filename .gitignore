@@ -1,0 +1,12 @@
+# Identificadores da conta Google (não publicar)
+.clasp.json
+.clasprc.json
+# Dados exportados nunca entram no repositório
+*.csv
+*.xlsx
+*.xls
+*.pdf
+*.jpg
+*.jpeg
+node_modules/
+.claude/

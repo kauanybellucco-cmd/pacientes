@@ -1,0 +1,182 @@
+<script>
+  var estado = { entidades: {}, pacientes: [], modelos: [], ficha: null, aba: 'dados' };
+  var tela = document.getElementById('tela');
+  var voltar = document.getElementById('voltar');
+
+  // Cria elementos sem innerHTML, para que dados digitados nunca virem código.
+  function el(tag, props, filhos) {
+    var n = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) { if (k in n) n[k] = props[k]; else n.setAttribute(k, props[k]); });
+    (filhos || []).forEach(function (f) { if (f) n.append(f); });
+    return n;
+  }
+  function botao(texto, acao, classe) { return el('button', { type: 'button', textContent: texto, onclick: acao, className: classe || '' }); }
+
+  var timer;
+  function avisar(msg) {
+    var a = document.getElementById('aviso');
+    a.textContent = msg; a.hidden = false;
+    clearTimeout(timer); timer = setTimeout(function () { a.hidden = true; }, 5000);
+  }
+  function chamar(fn, args, ok, falhou) {
+    var r = google.script.run.withSuccessHandler(ok || function () {})
+      .withFailureHandler(function (e) { avisar(e.message); if (falhou) falhou(); });
+    r[fn].apply(r, args);
+  }
+  function mostrar(titulo, nos, aoVoltar) {
+    document.getElementById('titulo').textContent = titulo;
+    voltar.hidden = !aoVoltar; voltar.onclick = aoVoltar || null; voltar.textContent = '‹ Voltar';
+    tela.replaceChildren.apply(tela, nos);
+    window.scrollTo(0, 0);
+  }
+  function dataBR(d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d; }
+
+  function inicio() {
+    var lista = el('div');
+    var busca = el('input', { type: 'search', placeholder: 'Buscar por nome, CPF ou telefone', oninput: filtrar });
+    function filtrar() {
+      var q = busca.value.toLowerCase();
+      var itens = estado.pacientes.filter(function (p) { return (p.nome + ' ' + p.cpf + ' ' + p.telefone).toLowerCase().indexOf(q) >= 0; });
+      lista.replaceChildren.apply(lista, itens.length ? itens.map(function (p) {
+        return el('button', { type: 'button', className: 'cartao', onclick: function () { abrir(p.id, 'dados'); } },
+          [el('strong', { textContent: p.nome }), el('small', { textContent: p.telefone })]);
+      }) : [el('p', { textContent: 'Nenhum paciente encontrado.' })]);
+    }
+    mostrar('Pacientes', [
+      el('div', { className: 'linha' }, [
+        botao('+ Novo paciente', function () { formulario('pacientes', {}, inicio); }, 'principal'),
+        botao('Modelos de termos', telaModelos)
+      ]), busca, lista]);
+    filtrar();
+  }
+
+  function formulario(chave, registro, aoVoltar) {
+    var e = estado.entidades[chave];
+    var entradas = {};
+    var form = el('form');
+    e.campos.forEach(function (c) {
+      var campo;
+      if (c.tipo === 'textarea') campo = el('textarea');
+      else if (c.tipo === 'select') campo = el('select', {}, c.opcoes.map(function (o) { return el('option', { textContent: o, value: o }); }));
+      else campo = el('input', { type: c.tipo });
+      campo.id = 'c_' + c.id;
+      campo.required = !!c.obrigatorio;
+      if (registro[c.id]) campo.value = registro[c.id];
+      else if (c.id === 'data') campo.value = new Date().toLocaleDateString('en-CA');
+      entradas[c.id] = campo;
+      form.append(el('label', { textContent: c.rotulo + (c.obrigatorio ? ' *' : ''), htmlFor: campo.id }), campo);
+    });
+    var salvarBtn = el('button', { type: 'submit', className: 'principal', textContent: 'Salvar' });
+    form.append(el('div', { className: 'linha' }, [salvarBtn]));
+    form.onsubmit = function (ev) {
+      ev.preventDefault();
+      salvarBtn.disabled = true;
+      var dados = { id: registro.id, paciente_id: registro.paciente_id };
+      Object.keys(entradas).forEach(function (k) { dados[k] = entradas[k].value; });
+      chamar('salvar', [chave, dados], function (id) {
+        avisar('Salvo.');
+        if (chave === 'pacientes') chamar('listarPacientes', [], function (l) { estado.pacientes = l; abrir(id, 'dados'); });
+        else abrir(registro.paciente_id, chave);
+      }, function () { salvarBtn.disabled = false; });
+    };
+    mostrar(e.titulo, [form], aoVoltar);
+  }
+
+  function abrir(id, aba) {
+    mostrar('Carregando...', []);
+    chamar('abrirPaciente', [id], function (f) { estado.ficha = f; estado.aba = aba; ficha(); }, inicio);
+  }
+
+  function ficha() {
+    var f = estado.ficha, p = f.paciente;
+    var nomes = { dados: 'Dados', avaliacoes: 'Avaliações', consultas: 'Consultas', planos: 'Planos', termos: 'Termos', fotos: 'Fotos' };
+    var abas = el('div', { className: 'linha abas' }, Object.keys(nomes).map(function (k) {
+      var b = botao(nomes[k], function () { estado.aba = k; ficha(); });
+      b.setAttribute('aria-selected', String(k === estado.aba));
+      return b;
+    }));
+    var corpo = el('div');
+    var k = estado.aba;
+    if (k === 'dados') {
+      estado.entidades.pacientes.campos.forEach(function (c) {
+        corpo.append(el('label', { textContent: c.rotulo }), el('div', { textContent: dataBR(p[c.id]) || '—' }));
+      });
+      corpo.append(el('div', { className: 'linha' }, [botao('Editar', function () { formulario('pacientes', p, ficha); }, 'principal')]));
+    } else if (k === 'termos') {
+      var sel = el('select', {}, estado.modelos.map(function (m) { return el('option', { value: m.id, textContent: m.titulo }); }));
+      corpo.append(sel, el('div', { className: 'linha' }, [botao('Abrir para assinatura', function () { assinatura(sel.value); }, 'principal')]));
+      f.termos.forEach(function (t) {
+        corpo.append(el('a', { className: 'cartao', href: t.link, target: '_blank', textContent: dataBR(t.data) + ' — ' + t.titulo }));
+      });
+    } else if (k === 'fotos') {
+      var momento = el('select', {}, [el('option', { value: 'antes', textContent: 'Antes' }), el('option', { value: 'depois', textContent: 'Depois' })]);
+      var arquivo = el('input', { type: 'file', accept: 'image/*', onchange: function () { enviar(arquivo.files[0], momento.value); } });
+      corpo.append(el('label', { textContent: 'Momento' }), momento, el('label', { textContent: 'Tirar ou escolher foto' }), arquivo);
+      f.fotos.forEach(function (x) { corpo.append(el('a', { className: 'cartao', href: x.link, target: '_blank', textContent: x.nome })); });
+    } else {
+      var e = estado.entidades[k];
+      corpo.append(el('div', { className: 'linha' }, [botao('+ Adicionar', function () { formulario(k, { paciente_id: p.id }, ficha); }, 'principal')]));
+      f[k].forEach(function (r) {
+        var resumo = r.queixa || r.procedimento || r.relatorio || r.objetivo || '';
+        corpo.append(el('button', { type: 'button', className: 'cartao', onclick: function () { formulario(k, r, ficha); } },
+          [el('strong', { textContent: dataBR(r.data) + ' — ' + e.titulo }), el('small', { textContent: resumo.slice(0, 120) })]));
+      });
+    }
+    mostrar(p.nome, [abas, corpo], inicio);
+  }
+
+  function enviar(file, momento) {
+    if (!file) return;
+    avisar('Enviando foto...');
+    var img = new Image();
+    img.onload = function () {
+      var escala = Math.min(1, 1600 / Math.max(img.width, img.height));
+      var c = el('canvas', { width: Math.round(img.width * escala), height: Math.round(img.height * escala) });
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      var id = estado.ficha.paciente.id;
+      chamar('enviarFoto', [id, momento, c.toDataURL('image/jpeg', 0.82).split(',')[1]], function () { avisar('Foto salva.'); abrir(id, 'fotos'); });
+    };
+    img.onerror = function () { avisar('Não consegui ler essa imagem. Use JPG ou PNG.'); };
+    img.src = URL.createObjectURL(file);
+  }
+
+  function assinatura(modeloId) {
+    if (!modeloId) return avisar('Cadastre um modelo de termo primeiro.');
+    var id = estado.ficha.paciente.id;
+    chamar('prepararTermo', [id, modeloId], function (t) {
+      var canvas = el('canvas'), desenhou = false, ativo = false, ctx;
+      function ponto(ev) { var r = canvas.getBoundingClientRect(); return [(ev.clientX - r.left) * canvas.width / r.width, (ev.clientY - r.top) * canvas.height / r.height]; }
+      canvas.onpointerdown = function (ev) { ativo = true; canvas.setPointerCapture(ev.pointerId); ctx.beginPath(); ctx.moveTo.apply(ctx, ponto(ev)); };
+      canvas.onpointermove = function (ev) { if (!ativo) return; ctx.lineTo.apply(ctx, ponto(ev)); ctx.stroke(); desenhou = true; };
+      canvas.onpointerup = canvas.onpointercancel = function () { ativo = false; };
+      function limpar() { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; ctx = canvas.getContext('2d'); ctx.lineWidth = 2.5; ctx.lineCap = 'round'; desenhou = false; }
+      var confirmar = botao('Confirmar assinatura', function () {
+        if (!desenhou) return avisar('Falta assinar no quadro.');
+        confirmar.disabled = true;
+        chamar('assinarTermo', [id, modeloId, canvas.toDataURL('image/png')], function () { avisar('Termo assinado e salvo.'); abrir(id, 'termos'); }, function () { confirmar.disabled = false; });
+      }, 'principal');
+      mostrar(t.titulo, [el('div', { className: 'termo', textContent: t.texto }), el('label', { textContent: 'Assine com o dedo' }), canvas,
+        el('div', { className: 'linha' }, [botao('Limpar', limpar), confirmar])], ficha);
+      limpar();
+    });
+  }
+
+  function telaModelos() {
+    mostrar('Modelos de termos', [el('div', { className: 'linha' }, [botao('+ Novo modelo', function () { editarModelo({}); }, 'principal')])].concat(
+      estado.modelos.map(function (m) { return el('button', { type: 'button', className: 'cartao', textContent: m.titulo, onclick: function () { editarModelo(m); } }); })), inicio);
+  }
+  function editarModelo(m) {
+    var titulo = el('input', { type: 'text', value: m.titulo || '' });
+    var texto = el('textarea', { value: m.texto || '', rows: 14 });
+    mostrar('Modelo de termo', [el('label', { textContent: 'Título' }), titulo,
+      el('label', { textContent: 'Texto (use {{nome}}, {{cpf}} e {{data}})' }), texto,
+      el('div', { className: 'linha' }, [botao('Salvar', function () {
+        chamar('salvarModelo', [{ id: m.id, titulo: titulo.value, texto: texto.value }], function (l) { estado.modelos = l; avisar('Salvo.'); telaModelos(); });
+      }, 'principal')])], telaModelos);
+  }
+
+  chamar('iniciar', [], function (d) {
+    estado.entidades = d.entidades; estado.pacientes = d.pacientes; estado.modelos = d.modelos; inicio();
+  }, function () { tela.textContent = 'Não foi possível carregar. Verifique se setup() já foi executado.'; });
+</script>

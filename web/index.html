@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; script-src 'self'; style-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#7a4e5a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pacientes">
+  <title>Pacientes</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icone-192.png">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header>
+    <button id="voltar" type="button" hidden>‹ Voltar</button>
+    <h1 id="titulo">Pacientes</h1>
+    <span class="espaco"></span>
+    <button id="bloquear" type="button" hidden>Bloquear</button>
+  </header>
+  <button id="status" type="button" hidden></button>
+  <main id="tela">Carregando...</main>
+  <div id="aviso" role="status" hidden></div>
+  <script src="config.js"></script>
+  <script src="cofre.js"></script>
+  <script src="sincronia.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
