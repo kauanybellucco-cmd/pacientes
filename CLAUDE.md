@@ -98,7 +98,12 @@ Para simular um 2º aparelho no teste, use http://127.0.0.1:8123 (outra origem =
    duração do produto, com ação de lembrar a paciente (ex.: mensagem pronta no WhatsApp).
 4. Formação de preço: custos dos produtos para consultar rápido e montar propostas.
 5. Estoque.
-6. Agenda ligada ao Google Agenda (por último). Proposta já apresentada: agenda separada "Atendimentos KB" na conta
+6. Central de tutoriais para pacientes: vídeos e instruções de uso dos produtos; a dona envia link + senha de
+   acesso e acompanha quantas vezes cada paciente entrou e quais vídeos viu. Proposta: mesma área da paciente
+   dos questionários (portal único); mostrar os tutoriais dos produtos que ela comprou; vídeos no YouTube "não
+   listado" (custo zero; quem tiver o link do vídeo consegue ver fora do portal); avisar a paciente que os acessos
+   são registrados (LGPD).
+7. Agenda ligada ao Google Agenda (por último). Proposta já apresentada: agenda separada "Atendimentos KB" na conta
    dela, marcar a partir da paciente, situação do horário, botão de confirmação por WhatsApp. Faltam tipos/durações
    e horários de trabalho.
 
