@@ -51,6 +51,20 @@
   }
   window.addEventListener('unhandledrejection', function (ev) { avisar('Erro: ' + (ev.reason && ev.reason.message || ev.reason)); });
 
+  // ---------- identidade visual ----------
+  function marca() {
+    return el('div', { className: 'marca' }, [
+      el('div', { className: 'marca-kb', textContent: 'KB' }),
+      el('div', { className: 'marca-nome', textContent: 'KAUANY BELLUCCO' })
+    ]);
+  }
+  function rodape() {
+    return el('div', { className: 'rodape' }, [
+      el('div', { textContent: 'KAUANY BELLUCCO' }),
+      el('div', { textContent: 'ESTÉTICA E COSMETOLOGIA INTEGRATIVA' })
+    ]);
+  }
+
   // ---------- acesso (usuário e PIN) ----------
   function campoPin(id) {
     return el('input', { type: 'password', inputMode: 'numeric', pattern: '[0-9]{4}', maxLength: 4, autocomplete: 'off', id: id, className: 'pin', required: true });
@@ -89,7 +103,7 @@
         avisar(r.nova ? 'App ativado.' : 'Conectado. Baixando as fichas...');
       } catch (e) { avisar(e.message); btn.disabled = false; btn.textContent = 'Entrar'; }
     };
-    mostrar('Primeiro acesso', [form]);
+    mostrar('Primeiro acesso', [marca(), form, rodape()]);
     nome.focus();
   }
 
@@ -133,13 +147,13 @@
     }
     pin.oninput = function () { if (pin.value.length === 4) tentar(); };
     var form = el('form', { className: 'centro' }, [
-      el('p', { textContent: 'Olá, ' + nomeUsuario + '. Digite seu PIN.' }),
+      el('p', { textContent: 'Bem-vinda, ' + nomeUsuario + '! Digite seu PIN.' }),
       el('label', { textContent: 'PIN', htmlFor: 'pin' }), pin,
       el('div', { className: 'linha' }, [el('button', { type: 'submit', className: 'principal', textContent: 'Entrar' })]),
       botao('Esqueci o PIN', telaEsqueci, 'discreto')
     ]);
     form.onsubmit = function (ev) { ev.preventDefault(); tentar(); };
-    mostrar(APP.nome, [form]);
+    mostrar('Acesso', [marca(), form, rodape()]);
     pin.focus();
   }
 
@@ -283,7 +297,7 @@
         botao('+ Novo paciente', function () { formulario('pacientes', {}, inicio); }, 'principal'),
         botao('Modelos de termos', telaModelos)
       ]),
-      busca, resultado], null, 'lista');
+      busca, resultado, rodape()], null, 'lista');
     filtrar();
   }
 

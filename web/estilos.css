@@ -1,42 +1,78 @@
-:root { --cor: #7a4e5a; --fundo: #faf7f6; --borda: #e4dad8; --suave: #756668; }
+/* Identidade visual Kauany Bellucco: oliva + dourado sobre creme; títulos em Georgia. */
+:root {
+  --cor: #626642; --cor-escura: #444a2e; --ouro: #b89552; --ouro-claro: #e8dcc3;
+  --fundo: #f8f6f1; --bege: #f3efe7; --texto: #34352d; --suave: #89897e; --borda: #eae7df;
+  --sombra: 0 3px 14px rgba(50, 45, 30, .035);
+  --serifa: Georgia, 'Times New Roman', serif;
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--fundo); color: #2b2425; font: 16px/1.45 system-ui, sans-serif; }
-header { background: var(--cor); color: #fff; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); display: flex; gap: 12px; align-items: center; position: sticky; top: 0; z-index: 2; }
-header h1 { font-size: 1.15rem; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.45 Arial, Helvetica, sans-serif; }
+
+/* topo */
+header { background: #fff; color: var(--cor-escura); border-bottom: 1px solid var(--borda); padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); display: flex; gap: 12px; align-items: center; position: sticky; top: 0; z-index: 2; min-height: 64px; }
+header h1 { font-family: var(--serifa); font-weight: 400; font-size: 1.3rem; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cor-escura); }
 header .espaco { flex: 1; }
-header button { background: transparent; color: #fff; border-color: #fff8; }
-#status { display: block; width: 100%; min-height: 0; border: none; border-radius: 0; background: #e6efe6; color: #2f4a33; font-size: .85rem; padding: 6px 16px; text-align: center; cursor: default; }
-#status.pendente { background: #fbefd5; color: #5a4520; }
-#status.problema { background: #f7dcdc; color: #7a2020; cursor: pointer; text-decoration: underline; }
-main { max-width: 760px; margin: 0 auto; padding: 16px; padding-bottom: 96px; }
-button { min-height: 46px; padding: 0 16px; border: 1px solid var(--cor); border-radius: 8px; background: #fff; color: var(--cor); font: inherit; cursor: pointer; touch-action: manipulation; }
-button.principal { background: var(--cor); color: #fff; }
+header button { min-height: 40px; background: #fff; color: var(--cor); border-color: var(--borda); }
+.marca-topo { font-family: var(--serifa); color: var(--cor); font-size: 1.15rem; letter-spacing: 3px; padding-right: 12px; border-right: 1px solid var(--borda); }
+#voltar:not([hidden]) ~ .marca-topo, body:has(main .marca) .marca-topo { display: none; }
+
+/* faixa de sincronização (mesmo estilo dos selos do modelo) */
+#status { display: block; width: 100%; min-height: 0; border: none; border-radius: 0; background: #eef0e4; color: var(--cor); font-size: .85rem; padding: 6px 16px; text-align: center; cursor: default; }
+#status.pendente { background: var(--ouro-claro); color: #6b5426; }
+#status.problema { background: #f6e1dc; color: #7a2e20; cursor: pointer; text-decoration: underline; }
+
+main { max-width: 760px; margin: 0 auto; padding: 20px 16px; padding-bottom: 96px; }
+main h2 { font-family: var(--serifa); font-weight: 400; font-size: 1.2rem; color: var(--cor-escura); margin: 26px 0 8px; padding-top: 16px; border-top: 1px solid var(--borda); }
+
+/* botões e campos (16px nos campos: menos que isso o iPhone dá zoom ao tocar) */
+button { min-height: 46px; padding: 0 16px; border: 1px solid var(--cor); border-radius: 8px; background: #fff; color: var(--cor); font: inherit; cursor: pointer; touch-action: manipulation; transition: background .2s, border-color .2s; }
+button.principal { background: var(--cor); border-color: var(--cor); color: #fff; }
+button.principal:hover { background: var(--cor-escura); }
 button.discreto { border: none; background: none; text-decoration: underline; color: var(--suave); }
 button.perigo { border-color: #a33; color: #a33; }
 button:disabled { opacity: .5; }
-input, select, textarea { width: 100%; min-height: 46px; padding: 10px; border: 1px solid var(--borda); border-radius: 8px; font: inherit; background: #fff; }
+input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 8px; font: inherit; color: var(--texto); background: #fff; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--ouro-claro); border-color: var(--ouro); }
 textarea { min-height: 96px; resize: vertical; }
 input.pin { font-size: 2rem; letter-spacing: .6em; text-align: center; max-width: 240px; display: block; margin: 0 auto; }
-label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: .9rem; }
+label { display: block; margin: 14px 0 4px; font-size: .82rem; color: var(--suave); letter-spacing: .3px; }
 p.ajuda, p.vazio { color: var(--suave); }
-p.aviso-forte { background: #f7dcdc; color: #7a2020; padding: 10px 12px; border-radius: 8px; }
+p.aviso-forte { background: #f6e1dc; color: #7a2e20; padding: 10px 12px; border-radius: 8px; }
 .centro { text-align: center; }
 .centro .linha { justify-content: center; }
 .linha { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
-.cartao { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; margin: 8px 0; color: inherit; height: auto; }
-.cartao small { color: var(--suave); display: block; }
-.abas button[aria-selected="true"] { background: var(--cor); color: #fff; }
+
+/* cartões (pacientes, histórico) */
+.cartao { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 14px 16px; margin: 10px 0; color: var(--texto); height: auto; box-shadow: var(--sombra); }
+.cartao:hover { border-color: var(--ouro); background: var(--bege); }
+.cartao strong { font-weight: 600; }
+.cartao small { color: var(--suave); display: block; margin-top: 4px; }
+
+/* abas da ficha, como o menu do modelo */
+.abas button { border-color: var(--borda); color: var(--texto); }
+.abas button[aria-selected="true"] { background: var(--cor); border-color: var(--cor); color: #fff; }
 .valor { white-space: pre-wrap; }
 a.botao { display: inline-flex; align-items: center; min-height: 46px; padding: 0 16px; border-radius: 8px; text-decoration: none; }
 a.botao.principal { background: var(--cor); color: #fff; }
-.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
-.grade button.foto { padding: 0; height: auto; overflow: hidden; border-color: var(--borda); background: #fff; color: inherit; text-align: center; }
-.grade img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #efe6e4; }
+
+/* fotos e termos */
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+.grade button.foto { padding: 0; height: auto; overflow: hidden; border-color: var(--borda); border-radius: 12px; background: #fff; color: var(--texto); text-align: center; box-shadow: var(--sombra); }
+.grade img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--bege); }
 .grade small { display: block; padding: 6px 4px; font-size: .8rem; }
-.foto-cheia img { display: block; width: 100%; border-radius: 10px; }
-.termo { background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 16px; white-space: pre-wrap; }
-canvas.assinatura { display: block; width: 100%; height: 220px; background: #fff; border: 2px dashed var(--cor); border-radius: 10px; touch-action: none; }
+.foto-cheia img { display: block; width: 100%; border-radius: 12px; }
+.termo { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 18px; white-space: pre-wrap; box-shadow: var(--sombra); }
+canvas.assinatura { display: block; width: 100%; height: 220px; background: #fff; border: 2px dashed var(--ouro); border-radius: 12px; touch-action: none; }
 img.assinatura-img { display: block; max-width: 320px; width: 100%; margin-top: 12px; background: #fff; border: 1px solid var(--borda); border-radius: 8px; }
-#aviso { position: fixed; left: 16px; right: 16px; bottom: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 500px; margin: auto; background: #2b2425; color: #fff; padding: 12px 16px; border-radius: 8px; z-index: 3; }
-main h2 { font-size: 1.05rem; margin: 22px 0 6px; padding-top: 12px; border-top: 1px solid var(--borda); }
+
+/* logo e rodapé */
+.marca { text-align: center; padding: 18px 0 26px; margin-bottom: 18px; border-bottom: 1px solid var(--borda); }
+.marca-kb { font-family: var(--serifa); color: var(--cor); font-size: 2.6rem; letter-spacing: 6px; }
+.marca-nome { color: var(--ouro); font-size: .72rem; letter-spacing: 3px; margin-top: 8px; }
+.rodape { text-align: center; padding: 34px 10px 10px; color: var(--suave); font-size: .66rem; letter-spacing: 2px; line-height: 2; }
+
+#aviso { position: fixed; left: 16px; right: 16px; bottom: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 500px; margin: auto; background: var(--cor-escura); color: #fff; padding: 12px 16px; border-radius: 8px; z-index: 3; }
+header button { white-space: nowrap; padding: 0 12px; }
+.abas { flex-wrap: nowrap; gap: 6px; }
+.abas button { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

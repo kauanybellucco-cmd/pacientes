@@ -1,6 +1,6 @@
 /* Campos do sistema. Devem ser os mesmos de src/Config.js (as abas da planilha):
    ao criar ou mudar um campo, mude nos dois arquivos. */
-var APP = { nome: 'Gestão de Pacientes' };
+var APP = { nome: 'Kauany Bellucco' };
 
 // Endereço do Apps Script que recebe a sincronização (não é segredo: só responde a quem tem usuário e PIN).
 var NUVEM = { url: 'https://script.google.com/macros/s/AKfycbzYQfFz2lkw8Q8KKKAfCUgUZ5lv437rRweX0pSCsloAtVdiF7CDKXK6UsLM209jvKVf/exec' };
