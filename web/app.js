@@ -11,7 +11,6 @@
   var estado = novoEstado();
   function novoEstado() { return { registros: new Map(), ficha: null, aba: 'dados', avaliacao: null, modulo: null, voltarDetalhe: null, tela: null, busca: '', sinc: 'ok', sincErro: '' }; }
   var tela = document.getElementById('tela');
-  var voltar = document.getElementById('voltar');
   var lateral = document.getElementById('lateral');
   var perfil = document.getElementById('perfil');
   var status = document.getElementById('status');
@@ -23,7 +22,10 @@
     (filhos || []).forEach(function (f) { if (f) n.append(f); });
     return n;
   }
-  function botao(texto, acao, classe) { return el('button', { type: 'button', textContent: texto, onclick: acao, className: 'botao ' + (classe || '') }); }
+  function botao(texto, acao, classe) {
+    var c = classe === 'principal' ? 'primary' : (classe || '');
+    return el('button', { type: 'button', textContent: texto, onclick: acao, className: ('btn ' + c).trim() });
+  }
 
   var timer;
   function avisar(msg) {
@@ -35,13 +37,22 @@
   var urls = [];
   function urlDe(blob) { var u = URL.createObjectURL(blob); urls.push(u); return u; }
   // Troca a tela. Título e subtítulo vão no cabeçalho; o conteúdo vai num cartão (exceto a Visão geral, que monta os seus).
-  function mostrar(titulo, nos, aoVoltar, qualTela, subtitulo) {
+  // Telas internas: o cabeçalho mostra o módulo e o page-head mostra a tela (sobretítulo, título e ações).
+  function mostrar(titulo, nos, aoVoltar, qualTela, subtitulo, acoes) {
     urls.splice(0).forEach(function (u) { URL.revokeObjectURL(u); });
     estado.tela = qualTela || null;
-    document.getElementById('titulo').textContent = titulo;
-    document.getElementById('subtitulo').textContent = subtitulo || '';
-    voltar.hidden = !aoVoltar; voltar.onclick = aoVoltar || null;
+    var interna = qualTela && qualTela !== 'visao';
+    var mod = interna ? MODULOS.filter(function (m) { return m.id === estado.modulo; })[0] : null;
+    document.getElementById('titulo').textContent = mod ? mod.nome : titulo;
+    document.getElementById('subtitulo').textContent = mod ? mod.descricao : (subtitulo || '');
     var filhos = qualTela === 'visao' ? nos : [el('section', { className: 'card' }, nos)];
+    var botoes = [aoVoltar ? botao('‹ Voltar', aoVoltar) : null].concat(acoes || []).filter(Boolean);
+    if (interna || botoes.length) {
+      filhos.unshift(el('div', { className: 'page-head' }, [
+        el('div', {}, interna ? [el('div', { className: 'eyebrow', textContent: subtitulo || '' }), el('h1', { textContent: titulo })] : []),
+        el('div', { className: 'actions' }, botoes)
+      ]));
+    }
     tela.replaceChildren.apply(tela, filhos);
     marcarMenu();
     window.scrollTo(0, 0);
@@ -66,11 +77,11 @@
 
   // Menu lateral: um item por módulo.
   var MODULOS = [
-    { id: 'inicio', icone: '⌂', nome: 'Visão geral', abrir: function () { visaoGeral(); } },
-    { id: 'pacientes', icone: '♙', nome: 'Pacientes', abrir: function () { inicio(); } },
-    { id: 'avaliacoes', icone: '▦', nome: 'Avaliações', abrir: function () { moduloAvaliacoes(); } },
-    { id: 'planos', icone: '▤', nome: 'Planos de tratamento', abrir: function () { moduloPlanos(); } },
-    { id: 'termos', icone: '▥', nome: 'Termos', abrir: function () { moduloTermos(); } }
+    { id: 'inicio', icone: '⌂', nome: 'Visão geral', descricao: 'Seu espaço de gestão e cuidado integrativo.', abrir: function () { visaoGeral(); } },
+    { id: 'pacientes', icone: '♙', nome: 'Pacientes', descricao: 'Cadastro e histórico de atendimento', abrir: function () { inicio(); } },
+    { id: 'avaliacoes', icone: '▦', nome: 'Avaliações', descricao: 'Anamnese, reavaliação e acompanhamento, com as fotos', abrir: function () { moduloAvaliacoes(); } },
+    { id: 'planos', icone: '▤', nome: 'Planos de tratamento', descricao: 'O que é apresentado à paciente depois da consulta', abrir: function () { moduloPlanos(); } },
+    { id: 'termos', icone: '▥', nome: 'Termos', descricao: 'Modelos e documentos assinados', abrir: function () { moduloTermos(); } }
   ];
   var menu = document.getElementById('menu');
   function itemMenu(icone, nome, acao, id) {
@@ -95,7 +106,7 @@
     var nome = el('input', { type: 'text', id: 'u_nome', autocomplete: 'off', required: true });
     var pin1 = campoPin('u_pin1'), pin2 = campoPin('u_pin2');
     var codigo = el('input', { type: 'text', id: 'u_cod', autocomplete: 'off', maxLength: 8 });
-    var btn = el('button', { type: 'submit', className: 'botao principal', textContent: 'Entrar' });
+    var btn = el('button', { type: 'submit', className: 'btn primary', textContent: 'Entrar' });
     var form = el('form', {}, [
       el('p', { className: 'ajuda', textContent: 'Primeiro acesso neste aparelho. É preciso internet só agora; depois o app funciona sem ela.' }),
       el('label', { textContent: 'Nome de usuário', htmlFor: 'u_nome' }), nome,
@@ -132,7 +143,7 @@
     var nome = await Cofre.usuario();
     var pin = campoPin('c_pin');
     var codigo = el('input', { type: 'text', id: 'c_cod', autocomplete: 'off', maxLength: 8 });
-    var btn = el('button', { type: 'submit', className: 'botao principal', textContent: 'Conectar' });
+    var btn = el('button', { type: 'submit', className: 'btn primary', textContent: 'Conectar' });
     var form = el('form', {}, [
       el('p', { textContent: 'Conectar este aparelho à nuvem como "' + nome + '".' }),
       el('label', { textContent: 'PIN da nuvem', htmlFor: 'c_pin' }), pin,
@@ -169,7 +180,7 @@
     var form = el('form', { className: 'centro' }, [
       el('p', { textContent: 'Bem-vinda, ' + nomeUsuario + '! Digite seu PIN.' }),
       el('label', { textContent: 'PIN', htmlFor: 'pin' }), pin,
-      el('div', { className: 'linha' }, [el('button', { type: 'submit', className: 'botao principal', textContent: 'Entrar' })]),
+      el('div', { className: 'linha' }, [el('button', { type: 'submit', className: 'btn primary', textContent: 'Entrar' })]),
       botao('Esqueci o PIN', telaEsqueci, 'discreto')
     ]);
     form.onsubmit = function (ev) { ev.preventDefault(); tentar(); };
@@ -325,16 +336,13 @@
 
   function inicio() {
     estado.ficha = null; estado.modulo = 'pacientes'; estado.voltarLista = inicio;
-    mostrar('Pacientes', [
-      el('h3', { className: 'module-title', textContent: 'Pacientes' }),
-      el('div', { className: 'linha' }, [botao('+ Nova paciente', function () { formulario('pacientes', {}, inicio); }, 'principal')])
-    ].concat(buscaPacientes(function (p) { abrir(p.id, 'dados'); })), null, 'lista', 'Cadastro e histórico de atendimento');
+    mostrar('Todas as pacientes', buscaPacientes(function (p) { abrir(p.id, 'dados'); }), null, 'lista', 'Pacientes',
+      [botao('+ Nova paciente', function () { formulario('pacientes', {}, inicio); }, 'principal')]);
   }
 
   // Para criar algo a partir de um módulo: primeiro escolhe a paciente.
   function escolherPaciente(titulo, aoEscolher, aoVoltar) {
-    mostrar(titulo, [el('h3', { className: 'module-title', textContent: 'Escolha a paciente' })]
-      .concat(buscaPacientes(aoEscolher)), aoVoltar, 'escolher', 'Busque pelo nome, CPF ou telefone');
+    mostrar('Escolha a paciente', buscaPacientes(aoEscolher), aoVoltar, 'escolher', titulo);
   }
 
   function nomeDe(id) { var p = estado.registros.get(id); return p ? p.nome : '(paciente)'; }
@@ -421,20 +429,14 @@
   function moduloAvaliacoes() {
     estado.modulo = 'avaliacoes'; estado.voltarLista = moduloAvaliacoes; estado.voltarDetalhe = moduloAvaliacoes;
     var itens = listaGeral('avaliacoes');
-    mostrar('Avaliações', [
-      el('h3', { className: 'module-title', textContent: 'Consultas e acompanhamentos' }),
-      el('div', { className: 'linha' }, [botao('+ Nova avaliação', novaAvaliacao, 'principal')])
-    ].concat(itens.length ? itens.slice(0, MAX_LISTA).map(function (r) { return cartaoAtendimento(r, true); })
-      : [semRegistros('Nenhuma avaliação ainda.')]), null, 'modulo', 'Anamnese, reavaliação e acompanhamento, com as fotos');
+    mostrar('Consultas e acompanhamentos', itens.length ? itens.slice(0, MAX_LISTA).map(function (r) { return cartaoAtendimento(r, true); })
+      : [semRegistros('Nenhuma avaliação ainda.')], null, 'modulo', 'Avaliações', [botao('+ Nova avaliação', novaAvaliacao, 'principal')]);
   }
   function moduloPlanos() {
     estado.modulo = 'planos'; estado.voltarLista = moduloPlanos; estado.voltarDetalhe = moduloPlanos;
     var itens = listaGeral('planos');
-    mostrar('Planos de tratamento', [
-      el('h3', { className: 'module-title', textContent: 'Planos' }),
-      el('div', { className: 'linha' }, [botao('+ Novo plano', novoPlano, 'principal')])
-    ].concat(itens.length ? itens.slice(0, MAX_LISTA).map(function (r) { return cartaoAtendimento(r, true); })
-      : [semRegistros('Nenhum plano ainda.')]), null, 'modulo', 'O que é apresentado à paciente depois da consulta');
+    mostrar('Todos os planos', itens.length ? itens.slice(0, MAX_LISTA).map(function (r) { return cartaoAtendimento(r, true); })
+      : [semRegistros('Nenhum plano ainda.')], null, 'modulo', 'Planos de tratamento', [botao('+ Novo plano', novoPlano, 'principal')]);
   }
   function moduloTermos() {
     estado.modulo = 'termos'; estado.voltarLista = moduloTermos; estado.voltarDetalhe = moduloTermos;
@@ -444,14 +446,14 @@
       el('h3', { className: 'module-title', textContent: 'Modelos de termos' }),
       el('p', { className: 'ajuda', textContent: 'O texto dos termos deve ser revisado por quem responde por eles. ' +
         'Use {{nome}}, {{cpf}} e {{data}}: são preenchidos na hora da assinatura. Mudar um modelo não altera termos já assinados.' }),
-      el('div', { className: 'linha' }, [botao('+ Novo modelo', function () { editarModelo({}); }, 'principal'), botao('Assinar termo', novoTermo)])
     ];
     if (!modelos.length) nos.push(semRegistros('Nenhum modelo cadastrado.'));
     modelos.forEach(function (m) { nos.push(linhaLista(m.titulo, 'Modelo', null, function () { editarModelo(m); })); });
     nos.push(el('h3', { className: 'module-title', textContent: 'Termos assinados' }));
     if (!assinados.length) nos.push(semRegistros('Nenhum termo assinado ainda.'));
     assinados.slice(0, MAX_LISTA).forEach(function (t) { nos.push(cartaoAtendimento(t, true)); });
-    mostrar('Termos', nos, null, 'modulo', 'Modelos e documentos assinados');
+    mostrar('Modelos e termos assinados', nos, null, 'modulo', 'Termos',
+      [botao('Assinar termo', novoTermo), botao('+ Novo modelo', function () { editarModelo({}); }, 'principal')]);
   }
 
   // Opções padrão + tudo que já foi digitado nesse campo (vem dos registros, então vale em todos os aparelhos).
@@ -470,14 +472,28 @@
 
   // ---------- grade dos formulários ----------
   // Largura do campo em colunas (de 4). Se o campo não diz, vale o padrão pelo tipo.
-  function larguraDe(c) {
-    if (c.largura) return c.largura;
-    if (c.tipo === 'textarea') return 4;
-    if (c.tipo === 'date' || c.tipo === 'select') return 1;
-    return 2;
+  // Campo de linha inteira: textarea ou largura 3-4 (em config.js); os demais ocupam meia linha.
+  function campoInteiro(c) { return c.tipo === 'textarea' || (c.largura || 2) >= 3; }
+  function field(c, filhos) { return el('div', { className: 'field' + (campoInteiro(c) ? ' full' : '') }, filhos); }
+  // Agrupa os campos pelas seções de config.js (SECOES dá ícone e descrição).
+  function secoesDe(chave) {
+    var grupos = [];
+    ENTIDADES[chave].campos.forEach(function (c) {
+      if (c.secao || !grupos.length) grupos.push({ nome: c.secao || '', campos: [] });
+      grupos[grupos.length - 1].campos.push(c);
+    });
+    return grupos;
   }
-  function celula(c, filhos) { return el('div', { className: 'celula col-' + larguraDe(c) }, filhos); }
-  function tituloSecao(texto) { return el('h3', { className: 'secao-form', textContent: texto }); }
+  function blocoSecao(g, fields) {
+    var info = (typeof SECOES !== 'undefined' && SECOES[g.nome]) || {};
+    return el('div', { className: 'form-section' }, [
+      g.nome ? el('div', { className: 'section-head' }, [
+        el('div', { className: 'section-icon', textContent: info.icone || '•' }),
+        el('div', {}, [el('h3', { textContent: g.nome }), info.texto ? el('p', { textContent: info.texto }) : null])
+      ]) : null,
+      el('div', { className: 'fields' }, fields)
+    ]);
+  }
 
   // Máscaras: formatam enquanto digita (guardam o texto formatado).
   var MASCARAS = {
@@ -498,41 +514,60 @@
     var e = ENTIDADES[chave];
     var entradas = {};
     var form = el('form', { className: 'formulario' });
-    var grade = null;
-    e.campos.forEach(function (c, i) {
-      if (c.secao || !grade) {
-        if (c.secao) form.append(tituloSecao(c.secao));
-        grade = el('div', { className: 'grade-form' });
-        form.append(grade);
-      }
-      var campo;
-      if (c.tipo === 'textarea') campo = el('textarea');
-      else if (c.tipo === 'select') campo = el('select', {}, c.opcoes.map(function (o) { return el('option', { textContent: o, value: o }); }));
-      else if (c.tipo === 'sugestao') {
-        campo = el('input', { type: 'text', autocomplete: 'off', placeholder: 'Escolha ou digite' });
-        var lista = el('datalist', { id: 'l_' + c.id }, sugestoes(chave, c).map(function (o) { return el('option', { value: o }); }));
-        campo.setAttribute('list', lista.id);
-        form.append(lista);
-      }
-      else campo = el('input', { type: c.tipo });
-      campo.id = 'c_' + c.id;
-      campo.required = !!c.obrigatorio;
-      if (c.tipo === 'email') { campo.autocapitalize = 'off'; campo.spellcheck = false; campo.placeholder = 'nome@exemplo.com'; }
-      if (c.id === 'nome') campo.autocapitalize = 'words';
-      if (c.mascara && MASCARAS[c.mascara]) {
-        campo.inputMode = 'numeric';
-        campo.placeholder = c.mascara === 'cpf' ? '000.000.000-00' : '(00) 00000-0000';
-        campo.addEventListener('input', function () { campo.value = MASCARAS[c.mascara](campo.value); });
-      }
-      if (registro[c.id]) campo.value = registro[c.id];
-      else if (c.id === 'data') campo.value = hoje();
-      entradas[c.id] = campo;
-      grade.append(celula(c, [el('label', { textContent: c.rotulo + (c.obrigatorio ? ' *' : ''), htmlFor: campo.id }), campo]));
+    var grupos = secoesDe(chave);
+    var blocos = [];
+    var temObrigatorio = e.campos.some(function (c) { return c.obrigatorio; });
+    grupos.forEach(function (g) {
+      blocos.push(blocoSecao(g, g.campos.map(function (c) {
+        var campo;
+        if (c.tipo === 'textarea') campo = el('textarea');
+        else if (c.tipo === 'select') campo = el('select', {}, c.opcoes.map(function (o) { return el('option', { textContent: o, value: o }); }));
+        else if (c.tipo === 'sugestao') {
+          campo = el('input', { type: 'text', autocomplete: 'off', placeholder: 'Escolha ou digite' });
+          var lista = el('datalist', { id: 'l_' + c.id }, sugestoes(chave, c).map(function (o) { return el('option', { value: o }); }));
+          campo.setAttribute('list', lista.id);
+          form.append(lista);
+        }
+        else campo = el('input', { type: c.tipo });
+        campo.id = 'c_' + c.id;
+        campo.required = !!c.obrigatorio;
+        if (c.tipo === 'email') { campo.autocapitalize = 'off'; campo.spellcheck = false; campo.placeholder = 'nome@exemplo.com'; }
+        if (c.id === 'nome') campo.autocapitalize = 'words';
+        if (c.mascara && MASCARAS[c.mascara]) {
+          campo.inputMode = 'numeric';
+          campo.placeholder = c.mascara === 'cpf' ? '000.000.000-00' : '(00) 00000-0000';
+          campo.addEventListener('input', function () { campo.value = MASCARAS[c.mascara](campo.value); });
+        }
+        if (registro[c.id]) campo.value = registro[c.id];
+        else if (c.id === 'data') campo.value = hoje();
+        entradas[c.id] = campo;
+        return field(c, [el('label', { textContent: c.rotulo + (c.obrigatorio ? ' *' : ''), htmlFor: campo.id }), campo,
+          c.dica ? el('div', { className: 'hint', textContent: c.dica }) : null]);
+      })));
     });
-    var salvarBtn = el('button', { type: 'submit', className: 'botao principal', textContent: registro.id ? 'Salvar alterações' : 'Salvar' });
-    form.append(el('div', { className: 'acoes-form' }, [
-      el('span', { className: 'ajuda', textContent: e.campos.some(function (c) { return c.obrigatorio; }) ? '* obrigatório' : '' }),
-      el('div', { className: 'acoes-botoes' }, [aoVoltar ? botao('Cancelar', aoVoltar) : null, salvarBtn])
+    // Etapas no topo (uma por seção): tocar leva à seção; a etapa acende conforme o campo em uso.
+    var passos = [];
+    if (grupos.length > 1) {
+      var steps = el('div', { className: 'steps' });
+      grupos.forEach(function (g, i) {
+        if (i) steps.append(el('span', { className: 'step-line' }));
+        var p = el('button', { type: 'button', className: 'step' + (i ? '' : ' active'), onclick: function () {
+          blocos[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+          var f = blocos[i].querySelector('input, select, textarea'); if (f) f.focus({ preventScroll: true });
+        } }, [el('b', { textContent: String(i + 1) }), el('span', { textContent: g.nome })]);
+        passos.push(p); steps.append(p);
+      });
+      form.append(el('div', { className: 'form-top' }, [steps, temObrigatorio ? el('small', { className: 'ajuda', textContent: '* campos obrigatórios' }) : null]));
+      form.addEventListener('focusin', function (ev) {
+        var i = blocos.findIndex(function (b) { return b.contains(ev.target); });
+        if (i >= 0) passos.forEach(function (p, j) { p.classList.toggle('active', j === i); });
+      });
+    }
+    blocos.forEach(function (b) { form.append(b); });
+    var salvarBtn = el('button', { type: 'submit', className: 'btn primary', textContent: registro.id ? 'Salvar alterações' : 'Salvar' });
+    form.append(el('div', { className: 'form-footer' }, [
+      el('small', { textContent: registro.id ? 'As alterações ficam no aparelho e vão para a nuvem quando houver internet.' : 'Salvo no aparelho na hora; vai para a nuvem quando houver internet.' }),
+      el('div', { className: 'actions' }, [aoVoltar ? botao('Cancelar', aoVoltar) : null, salvarBtn])
     ]));
     form.onsubmit = async function (ev) {
       ev.preventDefault();
@@ -559,7 +594,7 @@
     var titulo = chave === 'pacientes' ? (registro.id ? 'Editar cadastro' : 'Nova paciente')
       : (registro.id ? 'Editar ' : 'Nova ') + e.titulo.toLowerCase().replace(/^plano/, 'plano');
     if (chave === 'planos') titulo = registro.id ? 'Editar plano de tratamento' : 'Novo plano de tratamento';
-    var sub = registro.paciente_id ? nomeDe(registro.paciente_id) : (registro.id ? registro.nome : 'Preencha os dados da paciente');
+    var sub = registro.paciente_id ? nomeDe(registro.paciente_id) : (registro.id ? registro.nome : 'Cadastro');
     mostrar(titulo, [form], aoVoltar, 'formulario', sub);
     var primeiro = form.querySelector('input, select, textarea');
     if (primeiro && !registro.id && matchMedia('(pointer: fine)').matches) primeiro.focus();
@@ -589,15 +624,11 @@
 
   // Mostra os dados na mesma grade e seções do formulário.
   function mostrarCampos(chave, r, alvo) {
-    var grade = null;
-    ENTIDADES[chave].campos.forEach(function (c) {
-      if (c.secao || !grade) {
-        if (c.secao) alvo.append(tituloSecao(c.secao));
-        grade = el('div', { className: 'grade-form leitura' });
-        alvo.append(grade);
-      }
-      var v = c.tipo === 'date' ? dataBR(r[c.id]) : r[c.id];
-      grade.append(celula(c, [el('label', { textContent: c.rotulo }), el('div', { className: 'valor' + (v ? '' : ' vazio-campo'), textContent: v || '—' })]));
+    secoesDe(chave).forEach(function (g) {
+      alvo.append(blocoSecao(g, g.campos.map(function (c) {
+        var v = c.tipo === 'date' ? dataBR(r[c.id]) : r[c.id];
+        return field(c, [el('label', { textContent: c.rotulo }), el('div', { className: 'valor' + (v ? '' : ' vazio-campo'), textContent: v || '—' })]);
+      })));
     });
   }
 
@@ -649,21 +680,21 @@
       return b;
     }));
     var corpo = el('div');
-    var k = estado.aba;
+    var k = estado.aba, acao = null;
     if (k === 'dados') {
       mostrarCampos('pacientes', p, corpo);
-      corpo.append(el('div', { className: 'linha' }, [botao('Editar cadastro', function () { formulario('pacientes', p, ficha); }, 'principal')]));
       historico(p, corpo);
     } else if (k === 'termos') {
       abaTermos(p, corpo);
     } else {
       var novo = k === 'avaliacoes' ? '+ Nova avaliação' : '+ Novo plano';
-      corpo.append(el('div', { className: 'linha' }, [botao(novo, function () { formulario(k, { paciente_id: p.id }, ficha); }, 'principal')]));
+      acao = botao(novo, function () { formulario(k, { paciente_id: p.id }, ficha); }, 'principal');
       var itens = lista(k, function (r) { return r.paciente_id === p.id; }).sort(maisRecentes);
       if (!itens.length) corpo.append(el('p', { className: 'vazio', textContent: 'Nenhum registro ainda.' }));
       itens.forEach(function (r) { corpo.append(cartaoAtendimento(r)); });
     }
-    mostrar(p.nome, [abas, corpo], estado.voltarLista || inicio, 'ficha', 'Ficha da paciente');
+    mostrar(p.nome, [abas, corpo], estado.voltarLista || inicio, 'ficha', 'Ficha da paciente',
+      [k === 'dados' ? botao('Editar cadastro', function () { formulario('pacientes', p, ficha); }, 'principal') : acao]);
   }
 
   // Avaliação aberta: dados + as fotos dela.
@@ -672,10 +703,10 @@
     estado.avaliacao = av.id;
     var corpo = el('div');
     mostrarCampos('avaliacoes', av, corpo);
-    corpo.append(el('div', { className: 'linha' }, [botao('Editar', function () { formulario('avaliacoes', av, function () { verAvaliacao(av); }); }, 'principal')]));
     corpo.append(el('h3', { className: 'module-title', textContent: 'Fotos' }));
     blocoFotos(av, corpo);
-    mostrar((av.tipo || 'Avaliação') + ' — ' + dataBR(av.data), [corpo], estado.voltarDetalhe || ficha, 'avaliacao', nomeDe(av.paciente_id));
+    mostrar((av.tipo || 'Avaliação') + ' — ' + dataBR(av.data), [corpo], estado.voltarDetalhe || ficha, 'avaliacao', nomeDe(av.paciente_id),
+      [botao('Editar avaliação', function () { formulario('avaliacoes', av, function () { verAvaliacao(av); }); }, 'principal')]);
   }
 
   // ---------- fotos ----------
@@ -828,7 +859,7 @@
         b.disabled = true; b.textContent = 'Baixando...';
         try {
           var blob = await Sincronia.baixarArquivo(t.id, 'termos');
-          pdf.replaceChildren(el('a', { href: urlDe(blob), download: 'Termo_' + t.data + '.pdf', target: '_blank', className: 'botao principal', textContent: 'Abrir o PDF' }));
+          pdf.replaceChildren(el('a', { href: urlDe(blob), download: 'Termo_' + t.data + '.pdf', target: '_blank', className: 'btn primary', textContent: 'Abrir o PDF' }));
         } catch (e) { avisar(e.message); b.disabled = false; b.textContent = 'Baixar PDF'; }
       });
       pdf.append(b);

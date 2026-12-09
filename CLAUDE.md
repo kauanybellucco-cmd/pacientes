@@ -30,6 +30,9 @@ web/ (o app):
   Menu = módulos: Visão geral, Pacientes, Avaliações, Planos de tratamento, Termos (+ Bloquear).
   Visão geral é provisória (a dona vai definir o uso): indicadores, próximos retornos (campo retorno da
   avaliação), acompanhamentos e acessos rápidos. Campos de formulário ficam em 16px (iPhone dá zoom abaixo).
+  Redesign do dev (09/12/2026, CSS anexado ao fim de estilos.css): cabeçalho = módulo; page-head = sobretítulo,
+  título da tela e ações (Voltar + botão principal); formulários com etapas (uma por seção), seções com ícone
+  (SECOES em config.js), campos em 2 colunas (largura 3-4 ou textarea = linha inteira) e rodapé Cancelar/Salvar.
 - cofre.js: banco local criptografado (AES-GCM, PBKDF2), usuário/PIN local, bloqueio por tentativas, fila de envio,
   segredos (token da nuvem). Gravações em série (emOrdem) para uma versão antiga nunca sobrescrever a nova.
   Lojas: registros, fila (registros a enviar), arquivos (fotos, miniaturas `mini_<id>`, assinaturas; criptografados),
