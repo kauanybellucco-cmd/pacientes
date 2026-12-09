@@ -12,12 +12,12 @@ var ENTIDADES = {
     campos: [
       { id: 'nome', rotulo: 'Nome completo', tipo: 'text', obrigatorio: true },
       { id: 'cpf', rotulo: 'CPF', tipo: 'text' },
-      { id: 'sexo', rotulo: 'Sexo', tipo: 'text' },
-      { id: 'profissao', rotulo: 'Profissão', tipo: 'sugestao' },
       { id: 'nascimento', rotulo: 'Data de nascimento', tipo: 'date' },
-      { id: 'endereco', rotulo: 'Endereço', tipo: 'text' },
+      { id: 'sexo', rotulo: 'Sexo', tipo: 'sugestao' },
+      { id: 'profissao', rotulo: 'Profissão', tipo: 'sugestao' },
       { id: 'telefone', rotulo: 'Telefone / WhatsApp', tipo: 'tel' },
-      { id: 'email', rotulo: 'E-mail', tipo: 'email' }
+      { id: 'email', rotulo: 'E-mail', tipo: 'email' },
+      { id: 'endereco', rotulo: 'Endereço', tipo: 'text' }
     ]
   },
   // Avaliações = consultas e acompanhamentos (as fichas de anamnese e reavaliação entram aqui depois).

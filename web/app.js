@@ -468,16 +468,48 @@
     return todas.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
   }
 
+  // ---------- grade dos formulários ----------
+  // Largura do campo em colunas (de 4). Se o campo não diz, vale o padrão pelo tipo.
+  function larguraDe(c) {
+    if (c.largura) return c.largura;
+    if (c.tipo === 'textarea') return 4;
+    if (c.tipo === 'date' || c.tipo === 'select') return 1;
+    return 2;
+  }
+  function celula(c, filhos) { return el('div', { className: 'celula col-' + larguraDe(c) }, filhos); }
+  function tituloSecao(texto) { return el('h3', { className: 'secao-form', textContent: texto }); }
+
+  // Máscaras: formatam enquanto digita (guardam o texto formatado).
+  var MASCARAS = {
+    cpf: function (v) {
+      var d = v.replace(/\D/g, '').slice(0, 11);
+      return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+    },
+    telefone: function (v) {
+      var d = v.replace(/\D/g, '').slice(0, 11);
+      if (d.length <= 2) return d.length ? '(' + d : '';
+      if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+      if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+      return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+    }
+  };
+
   function formulario(chave, registro, aoVoltar) {
     var e = ENTIDADES[chave];
     var entradas = {};
-    var form = el('form');
-    e.campos.forEach(function (c) {
+    var form = el('form', { className: 'formulario' });
+    var grade = null;
+    e.campos.forEach(function (c, i) {
+      if (c.secao || !grade) {
+        if (c.secao) form.append(tituloSecao(c.secao));
+        grade = el('div', { className: 'grade-form' });
+        form.append(grade);
+      }
       var campo;
       if (c.tipo === 'textarea') campo = el('textarea');
       else if (c.tipo === 'select') campo = el('select', {}, c.opcoes.map(function (o) { return el('option', { textContent: o, value: o }); }));
       else if (c.tipo === 'sugestao') {
-        campo = el('input', { type: 'text', autocomplete: 'off' });
+        campo = el('input', { type: 'text', autocomplete: 'off', placeholder: 'Escolha ou digite' });
         var lista = el('datalist', { id: 'l_' + c.id }, sugestoes(chave, c).map(function (o) { return el('option', { value: o }); }));
         campo.setAttribute('list', lista.id);
         form.append(lista);
@@ -485,13 +517,23 @@
       else campo = el('input', { type: c.tipo });
       campo.id = 'c_' + c.id;
       campo.required = !!c.obrigatorio;
+      if (c.tipo === 'email') { campo.autocapitalize = 'off'; campo.spellcheck = false; campo.placeholder = 'nome@exemplo.com'; }
+      if (c.id === 'nome') campo.autocapitalize = 'words';
+      if (c.mascara && MASCARAS[c.mascara]) {
+        campo.inputMode = 'numeric';
+        campo.placeholder = c.mascara === 'cpf' ? '000.000.000-00' : '(00) 00000-0000';
+        campo.addEventListener('input', function () { campo.value = MASCARAS[c.mascara](campo.value); });
+      }
       if (registro[c.id]) campo.value = registro[c.id];
       else if (c.id === 'data') campo.value = hoje();
       entradas[c.id] = campo;
-      form.append(el('label', { textContent: c.rotulo + (c.obrigatorio ? ' *' : ''), htmlFor: campo.id }), campo);
+      grade.append(celula(c, [el('label', { textContent: c.rotulo + (c.obrigatorio ? ' *' : ''), htmlFor: campo.id }), campo]));
     });
-    var salvarBtn = el('button', { type: 'submit', className: 'botao principal', textContent: 'Salvar' });
-    form.append(el('div', { className: 'linha' }, [salvarBtn]));
+    var salvarBtn = el('button', { type: 'submit', className: 'botao principal', textContent: registro.id ? 'Salvar alterações' : 'Salvar' });
+    form.append(el('div', { className: 'acoes-form' }, [
+      el('span', { className: 'ajuda', textContent: e.campos.some(function (c) { return c.obrigatorio; }) ? '* obrigatório' : '' }),
+      el('div', { className: 'acoes-botoes' }, [aoVoltar ? botao('Cancelar', aoVoltar) : null, salvarBtn])
+    ]));
     form.onsubmit = async function (ev) {
       ev.preventDefault();
       var reg = Object.assign({}, registro);
@@ -514,8 +556,13 @@
       }
       else abrir(reg.paciente_id, chave);
     };
-    form.className = 'formulario';
-    mostrar(e.titulo, [form], aoVoltar, 'formulario', registro.paciente_id ? nomeDe(registro.paciente_id) : (registro.id ? registro.nome : 'Novo cadastro'));
+    var titulo = chave === 'pacientes' ? (registro.id ? 'Editar cadastro' : 'Nova paciente')
+      : (registro.id ? 'Editar ' : 'Nova ') + e.titulo.toLowerCase().replace(/^plano/, 'plano');
+    if (chave === 'planos') titulo = registro.id ? 'Editar plano de tratamento' : 'Novo plano de tratamento';
+    var sub = registro.paciente_id ? nomeDe(registro.paciente_id) : (registro.id ? registro.nome : 'Preencha os dados da paciente');
+    mostrar(titulo, [form], aoVoltar, 'formulario', sub);
+    var primeiro = form.querySelector('input, select, textarea');
+    if (primeiro && !registro.id && matchMedia('(pointer: fine)').matches) primeiro.focus();
   }
 
   // Grava no aparelho e agenda o envio. A memória é atualizada antes de gravar,
@@ -540,13 +587,18 @@
   var ABAS = { dados: 'Cadastro', avaliacoes: 'Avaliações', planos: 'Planos', termos: 'Termos' };
   var NO_HISTORICO = { avaliacoes: true, planos: true, termos: true };
 
+  // Mostra os dados na mesma grade e seções do formulário.
   function mostrarCampos(chave, r, alvo) {
-    var grade = el('div', { className: 'campos' });
+    var grade = null;
     ENTIDADES[chave].campos.forEach(function (c) {
+      if (c.secao || !grade) {
+        if (c.secao) alvo.append(tituloSecao(c.secao));
+        grade = el('div', { className: 'grade-form leitura' });
+        alvo.append(grade);
+      }
       var v = c.tipo === 'date' ? dataBR(r[c.id]) : r[c.id];
-      grade.append(el('div', {}, [el('label', { textContent: c.rotulo }), el('div', { className: 'valor', textContent: v || '—' })]));
+      grade.append(celula(c, [el('label', { textContent: c.rotulo }), el('div', { className: 'valor' + (v ? '' : ' vazio-campo'), textContent: v || '—' })]));
     });
-    alvo.append(grade);
   }
 
   function fotosDa(av) { return lista('fotos', function (f) { return f.avaliacao_id === av.id; }).sort(maisRecentes); }
