@@ -5,18 +5,27 @@ var APP = { nome: 'Gestão de Pacientes' };
 // Endereço do Apps Script que recebe a sincronização (não é segredo: só responde a quem tem usuário e PIN).
 var NUVEM = { url: 'https://script.google.com/macros/s/AKfycbzYQfFz2lkw8Q8KKKAfCUgUZ5lv437rRweX0pSCsloAtVdiF7CDKXK6UsLM209jvKVf/exec' };
 
-// tipo: text | date | tel | email | textarea | select
+// tipo: text | date | tel | email | textarea | select | sugestao
+// sugestao: texto livre com lista de sugestões = opcoes + tudo que já foi digitado nesse campo (aprende sozinho).
 var ENTIDADES = {
   pacientes: {
     aba: 'Pacientes', titulo: 'Paciente',
     campos: [
       { id: 'nome', rotulo: 'Nome completo', tipo: 'text', obrigatorio: true },
-      { id: 'nascimento', rotulo: 'Data de nascimento', tipo: 'date' },
       { id: 'cpf', rotulo: 'CPF', tipo: 'text' },
-      { id: 'telefone', rotulo: 'Telefone / WhatsApp', tipo: 'tel' },
-      { id: 'email', rotulo: 'E-mail', tipo: 'email' },
+      { id: 'sexo', rotulo: 'Sexo', tipo: 'text' },
+      { id: 'profissao', rotulo: 'Profissão', tipo: 'sugestao', opcoes: [
+        'Administrador(a)', 'Advogado(a)', 'Aposentado(a)', 'Arquiteto(a)', 'Autônomo(a)', 'Auxiliar administrativo',
+        'Bancário(a)', 'Cabeleireiro(a)', 'Comerciante', 'Contador(a)', 'Corretor(a) de imóveis', 'Dentista',
+        'Designer', 'Do lar', 'Empresário(a)', 'Enfermeiro(a)', 'Engenheiro(a)', 'Esteticista', 'Estudante',
+        'Farmacêutico(a)', 'Fisioterapeuta', 'Funcionário(a) público(a)', 'Jornalista', 'Manicure', 'Médico(a)',
+        'Motorista', 'Nutricionista', 'Professor(a)', 'Psicólogo(a)', 'Publicitário(a)', 'Recepcionista',
+        'Secretário(a)', 'Servidor(a) público(a)', 'Técnico(a) de enfermagem', 'Vendedor(a)'
+      ] },
+      { id: 'nascimento', rotulo: 'Data de nascimento', tipo: 'date' },
       { id: 'endereco', rotulo: 'Endereço', tipo: 'text' },
-      { id: 'observacoes', rotulo: 'Observações', tipo: 'textarea' }
+      { id: 'telefone', rotulo: 'Telefone / WhatsApp', tipo: 'tel' },
+      { id: 'email', rotulo: 'E-mail', tipo: 'email' }
     ]
   },
   avaliacoes: {

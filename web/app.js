@@ -286,6 +286,20 @@
     filtrar();
   }
 
+  // Opções padrão + tudo que já foi digitado nesse campo (vem dos registros, então vale em todos os aparelhos).
+  function sugestoes(chave, c) {
+    var vistos = {};
+    var todas = [];
+    function juntar(v) {
+      v = String(v || '').trim();
+      var k = semAcento(v);
+      if (v && !vistos[k]) { vistos[k] = true; todas.push(v); }
+    }
+    (c.opcoes || []).forEach(juntar);
+    estado.registros.forEach(function (r) { if (r.entidade === chave) juntar(r[c.id]); });
+    return todas.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+  }
+
   function formulario(chave, registro, aoVoltar) {
     var e = ENTIDADES[chave];
     var entradas = {};
@@ -294,6 +308,12 @@
       var campo;
       if (c.tipo === 'textarea') campo = el('textarea');
       else if (c.tipo === 'select') campo = el('select', {}, c.opcoes.map(function (o) { return el('option', { textContent: o, value: o }); }));
+      else if (c.tipo === 'sugestao') {
+        campo = el('input', { type: 'text', autocomplete: 'off' });
+        var lista = el('datalist', { id: 'l_' + c.id }, sugestoes(chave, c).map(function (o) { return el('option', { value: o }); }));
+        campo.setAttribute('list', lista.id);
+        form.append(lista);
+      }
       else campo = el('input', { type: c.tipo });
       campo.id = 'c_' + c.id;
       campo.required = !!c.obrigatorio;

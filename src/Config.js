@@ -5,18 +5,19 @@ var APP = {
   planilha: 'Estetica - Base de Dados'
 };
 
-// tipo: text | date | tel | email | textarea | select
+// Só os ids importam aqui (são as colunas da planilha). Rótulos, tipos e opções ficam em web/config.js.
 var ENTIDADES = {
   pacientes: {
     aba: 'Pacientes', titulo: 'Paciente',
     campos: [
       { id: 'nome', rotulo: 'Nome completo', tipo: 'text', obrigatorio: true },
-      { id: 'nascimento', rotulo: 'Data de nascimento', tipo: 'date' },
       { id: 'cpf', rotulo: 'CPF', tipo: 'text' },
-      { id: 'telefone', rotulo: 'Telefone / WhatsApp', tipo: 'tel' },
-      { id: 'email', rotulo: 'E-mail', tipo: 'email' },
+      { id: 'sexo', rotulo: 'Sexo', tipo: 'text' },
+      { id: 'profissao', rotulo: 'Profissão', tipo: 'sugestao' },
+      { id: 'nascimento', rotulo: 'Data de nascimento', tipo: 'date' },
       { id: 'endereco', rotulo: 'Endereço', tipo: 'text' },
-      { id: 'observacoes', rotulo: 'Observações', tipo: 'textarea' }
+      { id: 'telefone', rotulo: 'Telefone / WhatsApp', tipo: 'tel' },
+      { id: 'email', rotulo: 'E-mail', tipo: 'email' }
     ]
   },
   avaliacoes: {
