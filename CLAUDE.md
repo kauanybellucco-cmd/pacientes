@@ -19,6 +19,8 @@ web/ (o app):
 - config.js: campos de cada entidade (mesmos ids de src/Config.js = colunas da planilha; mude nos dois) e NUVEM.url.
   Tipo `sugestao` (ex.: profissão): texto livre com lista = opcoes + valores já digitados nos registros.
   Cadastro do paciente definido pela dona (08/12/2026): só nome obrigatório; validações ficam para depois.
+  Endereço em campos (09/12/2026): cep, numero, endereco (rua), complemento, bairro, cidade, uf. O CEP completo
+  busca no ViaCEP (só o CEP sai do aparelho; liberado no connect-src da CSP) e preenche rua/bairro/cidade/UF.
   Coluna antiga "observacoes" pode ficar vazia na planilha (o servidor só acrescenta colunas, não apaga).
   Estrutura da ficha definida pela dona (08/12/2026): abas Cadastro (dados + histórico de atendimento com tudo do
   paciente), Avaliações (consultas e acompanhamentos juntos; fotos ficam dentro de cada avaliação, campo

@@ -17,7 +17,13 @@ var ENTIDADES = {
       { id: 'profissao', rotulo: 'Profissão', tipo: 'sugestao' },
       { id: 'telefone', rotulo: 'Telefone / WhatsApp', tipo: 'tel' },
       { id: 'email', rotulo: 'E-mail', tipo: 'email' },
-      { id: 'endereco', rotulo: 'Endereço', tipo: 'text' }
+      { id: 'cep', rotulo: 'CEP', tipo: 'text' },
+      { id: 'numero', rotulo: 'Número', tipo: 'text' },
+      { id: 'endereco', rotulo: 'Rua / Avenida', tipo: 'text' },
+      { id: 'complemento', rotulo: 'Complemento', tipo: 'text' },
+      { id: 'bairro', rotulo: 'Bairro', tipo: 'text' },
+      { id: 'cidade', rotulo: 'Cidade', tipo: 'text' },
+      { id: 'uf', rotulo: 'Estado (UF)', tipo: 'sugestao' }
     ]
   },
   // Avaliações = consultas e acompanhamentos (as fichas de anamnese e reavaliação entram aqui depois).

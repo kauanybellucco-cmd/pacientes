@@ -501,6 +501,10 @@
       var d = v.replace(/\D/g, '').slice(0, 11);
       return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
     },
+    cep: function (v) {
+      var d = v.replace(/\D/g, '').slice(0, 8);
+      return d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+    },
     telefone: function (v) {
       var d = v.replace(/\D/g, '').slice(0, 11);
       if (d.length <= 2) return d.length ? '(' + d : '';
@@ -509,6 +513,34 @@
       return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
     }
   };
+
+  // CEP completo (8 números) → busca no ViaCEP e preenche rua, bairro, cidade e UF; depois vai para o Número.
+  // Só o CEP sai do aparelho. Sem internet ou CEP não encontrado: avisa e deixa digitar à mão.
+  function buscaCep(campo, dica, entradas) {
+    var ultimo = '', padrao = dica ? dica.textContent : '';
+    function msg(t) { if (dica) dica.textContent = t || padrao; }
+    campo.addEventListener('input', async function () {
+      var cep = campo.value.replace(/\D/g, '');
+      if (cep.length !== 8) { ultimo = ''; msg(); return; }
+      if (cep === ultimo) return;
+      ultimo = cep;
+      if (!navigator.onLine) return msg('Sem internet: preencha o endereço à mão.');
+      msg('Buscando endereço...');
+      try {
+        var ctrl = new AbortController(), t = setTimeout(function () { ctrl.abort(); }, 6000);
+        var r = await fetch('https://viacep.com.br/ws/' + cep + '/json/', { signal: ctrl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+        clearTimeout(t);
+        var d = await r.json();
+        if (cep !== campo.value.replace(/\D/g, '')) return;  // o CEP mudou enquanto buscava
+        if (!r.ok || d.erro) return msg('CEP não encontrado: confira ou preencha à mão.');
+        [['endereco', d.logradouro], ['bairro', d.bairro], ['cidade', d.localidade], ['uf', d.uf]].forEach(function (par) {
+          if (entradas[par[0]] && typeof par[1] === 'string' && par[1]) entradas[par[0]].value = par[1];
+        });
+        msg('Endereço preenchido. Confira e complete o número.');
+        if (entradas.numero) entradas.numero.focus();
+      } catch (e) { msg('Não consegui buscar o CEP agora: preencha à mão.'); }
+    });
+  }
 
   function formulario(chave, registro, aoVoltar) {
     var e = ENTIDADES[chave];
@@ -535,14 +567,17 @@
         if (c.id === 'nome') campo.autocapitalize = 'words';
         if (c.mascara && MASCARAS[c.mascara]) {
           campo.inputMode = 'numeric';
-          campo.placeholder = c.mascara === 'cpf' ? '000.000.000-00' : '(00) 00000-0000';
+          campo.placeholder = { cpf: '000.000.000-00', telefone: '(00) 00000-0000', cep: '00000-000' }[c.mascara];
           campo.addEventListener('input', function () { campo.value = MASCARAS[c.mascara](campo.value); });
         }
+        if (c.placeholder) campo.placeholder = c.placeholder;
+        if (c.id === 'uf') { campo.maxLength = 2; campo.autocapitalize = 'characters'; campo.addEventListener('input', function () { campo.value = campo.value.toUpperCase(); }); }
         if (registro[c.id]) campo.value = registro[c.id];
         else if (c.id === 'data') campo.value = hoje();
         entradas[c.id] = campo;
-        return field(c, [el('label', { textContent: c.rotulo + (c.obrigatorio ? ' *' : ''), htmlFor: campo.id }), campo,
-          c.dica ? el('div', { className: 'hint', textContent: c.dica }) : null]);
+        var dica = c.dica ? el('div', { className: 'hint', textContent: c.dica }) : null;
+        if (c.mascara === 'cep') buscaCep(campo, dica, entradas);
+        return field(c, [el('label', { textContent: c.rotulo + (c.obrigatorio ? ' *' : ''), htmlFor: campo.id }), campo, dica]);
       })));
     });
     // Etapas no topo (uma por seção): tocar leva à seção; a etapa acende conforme o campo em uso.

@@ -10,7 +10,8 @@ var NUVEM = { url: 'https://script.google.com/macros/s/AKfycbzYQfFz2lkw8Q8KKKAfC
 // Seções dos formulários: ícone e descrição mostrados no cabeçalho de cada bloco.
 var SECOES = {
   'Dados pessoais': { icone: '♙', texto: 'Identificação da paciente' },
-  'Contato': { icone: '✆', texto: 'Telefone, e-mail e endereço' },
+  'Contato': { icone: '✆', texto: 'Telefone e e-mail' },
+  'Endereço': { icone: '⌖', texto: 'Comece pelo CEP: o resto se preenche sozinho' },
   'Atendimento': { icone: '▦', texto: 'Tipo, data e retorno' },
   'Anotações': { icone: '✎', texto: 'Observações do atendimento' },
   'Acompanhamento': { icone: '▤', texto: 'Situação e sessões' },
@@ -35,7 +36,14 @@ var ENTIDADES = {
       ] },
       { id: 'telefone', rotulo: 'Telefone / WhatsApp', tipo: 'tel', secao: 'Contato', largura: 2, mascara: 'telefone' },
       { id: 'email', rotulo: 'E-mail', tipo: 'email', largura: 2 },
-      { id: 'endereco', rotulo: 'Endereço', tipo: 'text', largura: 4 }
+      // Endereço: o CEP preenche rua, bairro, cidade e UF (busca no ViaCEP); número e complemento são digitados.
+      { id: 'cep', rotulo: 'CEP', tipo: 'text', secao: 'Endereço', largura: 2, mascara: 'cep', dica: 'Digite o CEP para preencher o endereço' },
+      { id: 'numero', rotulo: 'Número', tipo: 'text', largura: 2 },
+      { id: 'endereco', rotulo: 'Rua / Avenida', tipo: 'text', largura: 4 },
+      { id: 'complemento', rotulo: 'Complemento', tipo: 'text', largura: 2, placeholder: 'Apto, bloco, casa...' },
+      { id: 'bairro', rotulo: 'Bairro', tipo: 'text', largura: 2 },
+      { id: 'cidade', rotulo: 'Cidade', tipo: 'text', largura: 2 },
+      { id: 'uf', rotulo: 'Estado (UF)', tipo: 'sugestao', largura: 2, opcoes: ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'] }
     ]
   },
   // Avaliações = consultas e acompanhamentos (as fichas de anamnese e reavaliação entram aqui depois).

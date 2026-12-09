@@ -10,3 +10,4 @@
 *.jpeg
 node_modules/
 .claude/
+*.url
