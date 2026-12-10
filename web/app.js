@@ -523,7 +523,7 @@
   }
 
   // ---------- excluir e lixeira ----------
-  var NOME_ENTIDADE = { pacientes: 'Paciente', avaliacoes: 'Avaliação', planos: 'Plano de tratamento', fotos: 'Foto', modelos: 'Modelo de termo', questionarios: 'Questionário', referencias: 'Marcador de exame' };
+  var NOME_ENTIDADE = { pacientes: 'Paciente', avaliacoes: 'Avaliação', planos: 'Plano de tratamento', fotos: 'Foto', modelos: 'Modelo de termo', questionarios: 'Questionário', referencias: 'Marcador de exame', exames: 'Comparativo de exames' };
   async function excluir(reg, pergunta, depois) {
     if (!confirm(pergunta + '\n\nO registro vai para a Lixeira e pode ser restaurado.')) return false;
     var agora = new Date().toISOString();
@@ -537,6 +537,7 @@
     if (r.entidade === 'pacientes') return r.nome;
     if (r.entidade === 'modelos') return r.titulo;
     if (r.entidade === 'questionarios') return r.titulo + dono;
+    if (r.entidade === 'exames') return 'Exames de ' + dataBR(r.data) + dono;
     if (r.entidade === 'referencias') return r.marcador + (r.grupo ? ' (' + r.grupo + ')' : '');
     if (r.entidade === 'avaliacoes') return (r.tipo || 'Avaliação') + ' — ' + dataBR(r.data) + dono;
     return dataBR(r.data) + dono;
@@ -884,6 +885,208 @@
     }
     return el('div', {}, [el('span', { className: 'tom tom-' + a.tom, textContent: a.resumo }),
       el('p', { className: 'ajuda', textContent: 'Referência: ' + txt(a.referencia) + '  •  Ideal: ' + txt(a.ideal) })]);
+  }
+
+  // ---------- exames da paciente: laudo em PDF → conferência da leitura → comparativo com a tabela ----------
+  function sexoDe(p) { var s = String(p.sexo || '').toLowerCase(); return s.indexOf('fem') === 0 ? 'M' : s.indexOf('masc') === 0 ? 'H' : ''; }
+  function numBR(v) { return v == null || isNaN(v) ? '' : String(Math.round(v * 10000) / 10000).replace('.', ','); }
+  function lerNumero(s) {
+    s = String(s || '').trim().replace(/\s/g, '');
+    if (/,\d+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');  // 7.250,5 / 13,9
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');  // 250.000 (milhar)
+    return s === '' ? NaN : Number(s);
+  }
+
+  function escolherLaudos(p) {
+    if (!lista('referencias').length) return avisar('Primeiro cadastre a tabela de referência (menu Tabela de exames).');
+    var entrada = el('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, className: 'escondido' });
+    entrada.onchange = function () { var fs = Array.from(entrada.files); entrada.remove(); if (fs.length) lerLaudos(p, fs); };
+    document.body.append(entrada);
+    entrada.click();
+  }
+
+  async function lerLaudos(p, arquivos) {
+    avisar('Lendo o laudo...');
+    var resultados = [], laboratorio = '', nomes = [];
+    try {
+      for (var i = 0; i < arquivos.length; i++) {
+        var ex = Laudo.extrair(await Laudo.linhasDoPDF(arquivos[i]));
+        ex.resultados.forEach(function (r) { r.arquivo = arquivos[i].name; });
+        resultados = resultados.concat(ex.resultados);
+        laboratorio = laboratorio || ex.laboratorio;
+        nomes.push(arquivos[i].name);
+      }
+    } catch (e) {
+      return avisar('Não consegui ler este PDF. Se for uma foto ou digitalização (imagem), o sistema não consegue ler sem IA.');
+    }
+    if (!resultados.length) return avisar('Não encontrei resultados com números neste PDF. Ele pode ser uma imagem (digitalização).');
+    conferirLeitura(p, { resultados: Laudo.reconhecer(resultados, lista('referencias')), laboratorio: laboratorio, arquivos: nomes.join(', ') });
+  }
+
+  // Tela de conferência: o que foi lido no laudo, ao lado do marcador escolhido e do resultado.
+  function conferirLeitura(p, dados) {
+    var marcadores = lista('referencias').sort(porOrdem);
+    var sexo = sexoDe(p);
+    var data = el('input', { type: 'date', id: 'x_data', value: hoje() });
+    var lab = el('input', { type: 'text', id: 'x_lab', value: dados.laboratorio });
+    var linhas = [];
+    function opcoes(sel) {
+      var s = el('select', {}, [el('option', { value: '', textContent: '— não usar —' })]);
+      var grupo = null, og = null;
+      marcadores.forEach(function (m) {
+        if (m.grupo !== grupo) { grupo = m.grupo; og = el('optgroup', { label: grupo || 'Sem grupo' }); s.append(og); }
+        og.append(el('option', { value: m.id, textContent: m.marcador, selected: !!(sel && sel.id === m.id) }));
+      });
+      return s;
+    }
+    function linha(r) {
+      var sel = opcoes(r.marcador), valor = el('input', { type: 'text', inputMode: 'decimal', value: numBR(r.valor), className: 'x-valor' });
+      var lembrar = el('input', { type: 'checkbox' }), rotLembrar = el('label', { className: 'x-lembrar' }, [lembrar, document.createTextNode(' Lembrar que "' + r.nome + '" é este marcador')]);
+      var saida = el('div', { className: 'x-saida' });
+      var item = { r: r, sel: sel, valor: valor, lembrar: lembrar };
+      function atualizar() {
+        var m = marcadores.find(function (x) { return x.id === sel.value; });
+        var v = lerNumero(valor.value);
+        rotLembrar.hidden = !m || (r.marcador && r.marcador.id === m.id);
+        if (!rotLembrar.hidden && !item.mexeu) lembrar.checked = true;
+        var nos = [];
+        if (m && !isNaN(v)) nos.push(resultadoRef(m, v, sexo));
+        var av = m && Laudo.avisoUnidade(r, m);
+        if (av) nos.push(el('p', { className: 'ref-aviso', textContent: '! ' + av }));
+        if (r.repetido) nos.push(el('p', { className: 'ajuda', textContent: 'Este marcador já apareceu antes no laudo.' }));
+        if (r.candidatos.length > 1 && !m) nos.push(el('p', { className: 'ref-aviso', textContent: '! Pode ser: ' + r.candidatos.map(function (c) { return c.marcador; }).join(' ou ') + '. Escolha.' }));
+        saida.replaceChildren.apply(saida, nos);
+      }
+      sel.onchange = function () { item.mexeu = false; atualizar(); };
+      lembrar.onchange = function () { item.mexeu = true; };
+      valor.oninput = atualizar;
+      atualizar();
+      linhas.push(item);
+      return el('div', { className: 'x-linha' }, [
+        el('div', { className: 'x-laudo' }, [el('small', { textContent: 'No laudo' }), el('strong', { textContent: r.nome }),
+          el('span', { textContent: ' ' + r.texto + (r.unidade ? ' ' + r.unidade : '') })]),
+        el('div', { className: 'x-campos' }, [sel, valor]), rotLembrar, saida]);
+    }
+    var reconhecidos = dados.resultados.filter(function (r) { return r.marcador; });
+    var outros = dados.resultados.filter(function (r) { return !r.marcador; });
+    var sexoChips = el('div', { className: 'retorno-atalhos' });
+    function desenharSexo() {
+      sexoChips.replaceChildren.apply(sexoChips, [['M', 'Mulher'], ['H', 'Homem']].map(function (s) {
+        return el('button', { type: 'button', className: 'chip' + (sexo === s[0] ? ' ativo' : ''), textContent: s[1], onclick: function () { sexo = s[0]; desenharSexo(); linhas.forEach(function (i) { i.valor.oninput(); }); } });
+      }));
+    }
+    desenharSexo();
+    var corpo = el('div', {}, [
+      el('p', { className: 'ajuda', textContent: 'Confira a leitura: cada linha mostra o que estava no laudo, o marcador da sua tabela e o resultado. ' +
+        'Corrija o que precisar. Quando você escolhe o marcador de um nome novo, o sistema aprende para os próximos laudos.' }),
+      el('div', { className: 'fields' }, [
+        el('div', { className: 'field' }, [el('label', { textContent: 'Data do exame', htmlFor: 'x_data' }), data]),
+        el('div', { className: 'field' }, [el('label', { textContent: 'Laboratório', htmlFor: 'x_lab' }), lab]),
+        el('div', { className: 'field full' }, [el('label', { textContent: 'Sexo (para as faixas H / M)' }), sexoChips])
+      ]),
+      el('h3', { className: 'module-title', textContent: 'Reconhecidos (' + reconhecidos.length + ')' })
+    ].concat(reconhecidos.map(linha)).concat([
+      outros.length ? el('details', { className: 'x-outros' }, [el('summary', { textContent: 'Linhas não reconhecidas (' + outros.length + '): toque para ver e ensinar' })].concat(outros.map(linha))) : null
+    ]));
+    var gerar = botao('Gerar comparativo', async function () {
+      if (!sexo) return avisar('Escolha o sexo da paciente (as faixas mudam para homem e mulher).');
+      var usados = new Set(), res = [], aprender = new Map();
+      linhas.forEach(function (i) {
+        var m = marcadores.find(function (x) { return x.id === i.sel.value; }), v = lerNumero(i.valor.value);
+        if (!m || isNaN(v) || usados.has(m.id)) return;
+        usados.add(m.id);
+        res.push({ marcador_id: m.id, marcador: m.marcador, grupo: m.grupo, ordem: m.ordem, valor: v, unidade_laudo: i.r.unidade,
+          nome_laudo: i.r.nome, unidade: Faixas.unidadeDe(m), referencia: m.referencia, ideal: m.ideal });
+        if (i.lembrar.checked && !(i.r.marcador && i.r.marcador.id === m.id)) {
+          var a = aprender.get(m.id) || []; a.push(i.r.nome); aprender.set(m.id, a);
+        }
+      });
+      if (!res.length) return avisar('Nenhum resultado escolhido.');
+      gerar.disabled = true;
+      var agora = new Date().toISOString();
+      for (var [mid, nomesNovos] of aprender) {
+        var m = estado.registros.get(mid), atuais = String(m.apelidos || '').split('\n').filter(Boolean);
+        nomesNovos.forEach(function (n) { if (atuais.map(Laudo.norm).indexOf(Laudo.norm(n)) < 0) atuais.push(n); });
+        await salvarRegistro(Object.assign({}, m, { apelidos: atuais.join('\n'), atualizado_em: agora }));
+      }
+      var ex = { id: crypto.randomUUID(), entidade: 'exames', paciente_id: p.id, data: data.value || hoje(), laboratorio: lab.value.trim(),
+        arquivos: dados.arquivos, sexo: sexo, resultados: JSON.stringify(res), consideracoes: '{}', conclusao: '', criado_em: agora, atualizado_em: agora };
+      if (!await salvarRegistro(ex)) { gerar.disabled = false; return; }
+      avisar(res.length + ' resultados no comparativo' + (aprender.size ? '; ' + aprender.size + ' nome(s) novo(s) aprendido(s).' : '.'));
+      estado.ficha = p.id;
+      verExame(ex);
+    }, 'principal');
+    mostrar('Conferir leitura do laudo', [corpo, el('div', { className: 'form-footer' }, [el('span', { className: 'ajuda', textContent: dados.arquivos }),
+      el('div', { className: 'actions' }, [botao('Cancelar', ficha), gerar])])], ficha, 'formulario', p.nome);
+  }
+
+  function resultadosDe(ex) { try { return JSON.parse(ex.resultados || '[]'); } catch (e) { return []; } }
+  function consideracaoPadrao(m, a) {
+    if (/^abaixo/i.test(a.resumo)) return m.texto_abaixo || '';
+    if (/^acima/i.test(a.resumo)) return m.texto_acima || '';
+    if (/^(ideal|dentro)/i.test(a.resumo)) return m.texto_ideal || '';
+    return '';
+  }
+
+  // Comparativo: resultado da paciente x sua referência e seu ideal, com suas considerações.
+  function verExame(ex) {
+    ex = estado.registros.get(ex.id) || ex;
+    var p = estado.registros.get(ex.paciente_id) || {};
+    var cons = {}; try { cons = JSON.parse(ex.consideracoes || '{}'); } catch (e) { /* vazio */ }
+    var res = resultadosDe(ex).sort(porOrdem);
+    var anteriores = lista('exames', function (x) { return x.paciente_id === ex.paciente_id && x.id !== ex.id && String(x.data) < String(ex.data); })
+      .sort(maisRecentes);
+    function anteriorDe(mid) {
+      for (var i = 0; i < anteriores.length; i++) {
+        var r = resultadosDe(anteriores[i]).find(function (x) { return x.marcador_id === mid; });
+        if (r) return { valor: r.valor, data: anteriores[i].data };
+      }
+      return null;
+    }
+    var textos = {}, conta = { bom: 0, atencao: 0, alerta: 0, neutro: 0 };
+    var nos = [], grupo = null;
+    res.forEach(function (r) {
+      var m = Object.assign({}, estado.registros.get(r.marcador_id) || {}, { referencia: r.referencia, ideal: r.ideal, unidade: r.unidade });
+      var a = Faixas.avaliar(m, r.valor, ex.sexo);
+      conta[a.tom]++;
+      if (r.grupo !== grupo) { grupo = r.grupo; nos.push(el('h3', { className: 'module-title', textContent: grupo || 'Outros' })); }
+      var ant = anteriorDe(r.marcador_id);
+      var seta = ant ? (r.valor > ant.valor ? '↑' : r.valor < ant.valor ? '↓' : '=') : '';
+      var t = el('textarea', { rows: 2, value: cons[r.marcador_id] != null ? cons[r.marcador_id] : consideracaoPadrao(m, a), placeholder: 'Sua consideração (opcional)' });
+      textos[r.marcador_id] = t;
+      nos.push(el('div', { className: 'cmp-item tom-borda-' + a.tom }, [
+        el('div', { className: 'cmp-topo' }, [el('strong', { textContent: r.marcador }), el('span', { className: 'tom tom-' + a.tom, textContent: a.resumo })]),
+        el('div', { className: 'cmp-valores' }, [
+          el('div', {}, [el('small', { textContent: 'Resultado' }), el('b', { textContent: numBR(r.valor) + (r.unidade || r.unidade_laudo ? ' ' + (r.unidade || r.unidade_laudo) : '') })]),
+          el('div', {}, [el('small', { textContent: 'Sua referência' }), el('span', { textContent: Faixas.linhas(r.referencia).join(' / ') || '—' })]),
+          el('div', {}, [el('small', { textContent: 'Seu ideal' }), el('span', { textContent: Faixas.linhas(r.ideal).join(' / ') || '—' })]),
+          ant ? el('div', {}, [el('small', { textContent: 'Anterior (' + dataBR(ant.data) + ')' }), el('span', { textContent: numBR(ant.valor) + ' ' + seta })]) : null
+        ]),
+        t]));
+    });
+    var conclusao = el('textarea', { rows: 4, value: ex.conclusao || '', placeholder: 'Conclusão geral e orientações' });
+    async function salvar() {
+      var c = {};
+      Object.keys(textos).forEach(function (k) { c[k] = textos[k].value; });
+      var n = Object.assign({}, estado.registros.get(ex.id) || ex, { consideracoes: JSON.stringify(c), conclusao: conclusao.value, atualizado_em: new Date().toISOString() });
+      if (await salvarRegistro(n)) { ex = n; avisar('Considerações salvas.'); return true; }
+      return false;
+    }
+    var resumo = el('div', { className: 'cmp-resumo' }, [
+      el('span', { className: 'tom tom-bom', textContent: conta.bom + ' no ideal' }),
+      el('span', { className: 'tom tom-atencao', textContent: conta.atencao + ' fora do ideal' }),
+      el('span', { className: 'tom tom-alerta', textContent: conta.alerta + ' fora da referência' })]);
+    var cab = el('div', { className: 'cmp-cabecalho' }, [
+      el('p', { textContent: 'Paciente: ' + (p.nome || '') }),
+      el('p', { textContent: 'Exame de ' + dataBR(ex.data) + (ex.laboratorio ? ' • ' + ex.laboratorio : '') + ' • Faixas: ' + (ex.sexo === 'H' ? 'homem' : 'mulher') })]);
+    mostrar('Comparativo de exames', [cab, resumo].concat(nos).concat([
+      el('h3', { className: 'module-title', textContent: 'Conclusão' }), conclusao,
+      el('div', { className: 'form-footer' }, [el('span', { className: 'ajuda', textContent: 'Valores da sua tabela no dia em que o laudo foi importado.' }),
+        el('div', { className: 'actions' }, [
+          botao('Excluir', function () { excluir(ex, 'Excluir este comparativo de exames?', ficha); }, 'perigo'),
+          botao('Imprimir / salvar PDF', async function () { if (await salvar()) window.print(); }),
+          botao('Salvar considerações', salvar, 'principal')])])
+    ]), ficha, 'exame', p.nome || '');
   }
 
   // Opções padrão + tudo que já foi digitado nesse campo (vem dos registros, então vale em todos os aparelhos).
@@ -1265,8 +1468,8 @@
   function abrir(id, aba) { estado.ficha = id; estado.aba = aba; ficha(); }
   function maisRecentes(a, b) { return String(b.data).localeCompare(String(a.data)) || String(b.criado_em).localeCompare(String(a.criado_em)); }
 
-  var ABAS = { dados: 'Cadastro', avaliacoes: 'Avaliações', planos: 'Planos', questionarios: 'Questionários', termos: 'Termos' };
-  var NO_HISTORICO = { avaliacoes: true, planos: true, termos: true, questionarios: true };
+  var ABAS = { dados: 'Cadastro', avaliacoes: 'Avaliações', exames: 'Exames', planos: 'Planos', questionarios: 'Questionários', termos: 'Termos' };
+  var NO_HISTORICO = { avaliacoes: true, planos: true, termos: true, questionarios: true, exames: true };
 
   // Mostra os dados na mesma grade e seções do formulário.
   function mostrarCampos(chave, r, alvo) {
@@ -1308,6 +1511,12 @@
         : sq === 'Vencido' ? 'O link venceu sem resposta' : 'Link válido até ' + dataBR(r.validade);
       selo = sq === 'Aguardando resposta' ? 'Aguardando' : sq; ouro = sq === 'Respondido' && !r.avaliacao_id;
       acao = function () { verQuestionario(r); };
+    } else if (r.entidade === 'exames') {
+      var rs = resultadosDe(r);
+      titulo = 'Exames' + (r.laboratorio ? ' — ' + r.laboratorio : '');
+      texto = rs.length + ' resultado(s) comparados com a sua tabela' + (r.conclusao ? ' • ' + String(r.conclusao).slice(0, 80) : '');
+      selo = 'Comparativo';
+      acao = function () { verExame(r); };
     } else if (r.entidade === 'planos') {
       titulo = 'Plano de tratamento';
       texto = String(r.objetivo || '').slice(0, 120);
@@ -1350,6 +1559,11 @@
       historico(p, corpo);
     } else if (k === 'termos') {
       abaTermos(p, corpo);
+    } else if (k === 'exames') {
+      acao = botao('+ Importar laudo (PDF)', function () { escolherLaudos(p); }, 'principal');
+      var exs = lista('exames', function (r) { return r.paciente_id === p.id; }).sort(maisRecentes);
+      if (!exs.length) corpo.append(el('p', { className: 'vazio', textContent: 'Nenhum exame ainda. Importe o laudo em PDF do laboratório: o sistema lê e compara com a sua tabela.' }));
+      exs.forEach(function (r) { corpo.append(cartaoAtendimento(r)); });
     } else if (k === 'questionarios') {
       acao = botao('+ Enviar questionário', function () { escolherModeloQ(function (m) { criarEnvio(p, m); }, ficha); }, 'principal');
       var qs = lista('questionarios', function (r) { return r.paciente_id === p.id; }).sort(maisRecentes);

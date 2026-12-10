@@ -308,3 +308,24 @@ input[type="date"]:disabled { opacity: .45; }
 .ref-exemplos summary { cursor: pointer; color: var(--olive); margin-top: 10px; }
 .ref-exemplos table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14px; }
 .ref-exemplos td { padding: 5px 4px; border-bottom: 1px solid var(--border); }
+
+/* Exames: conferência da leitura e comparativo */
+.x-linha { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff; display: grid; gap: 8px; }
+.x-laudo small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.x-laudo span { color: #55564d; }
+.x-campos { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px; }
+.x-lembrar { font-size: 13px; color: var(--olive); display: flex; gap: 6px; align-items: center; }
+.x-lembrar[hidden] { display: none; }
+.x-outros > summary { cursor: pointer; color: var(--olive); margin: 14px 0 10px; font-weight: 600; }
+.cmp-cabecalho p { margin: 0 0 4px; color: #55564d; }
+.cmp-resumo { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+.cmp-item { border: 1px solid var(--border); border-left: 5px solid #ccc; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fff; break-inside: avoid; }
+.tom-borda-bom { border-left-color: #8a9a5b; } .tom-borda-atencao { border-left-color: #c9a14a; } .tom-borda-alerta { border-left-color: #b5513f; }
+.cmp-topo { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cmp-valores { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; font-size: 14px; }
+.cmp-valores small { display: block; color: var(--muted); font-size: 11px; }
+@media print {
+  .sidebar, .header, #status, .footer, #aviso, .page-head .actions, .page-head .btn, .form-footer .actions, nav { display: none !important; }
+  .layout, .main, .content { display: block !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  #tela textarea { border: none !important; resize: none; padding: 0 !important; background: transparent !important; }
+}

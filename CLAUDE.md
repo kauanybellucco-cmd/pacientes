@@ -100,7 +100,15 @@ avalia um valor (referência + ideal) e faz as checagens (linha não entendida, 
 buraco entre faixas com nome, nome repetido). Situação: Precisa de ajuste / A conferir / Conferido (mudar valor volta a
 A conferir). Importa CSV (grupo;marcador;referencia;ideal;nota; várias faixas na célula com " | ").
 A tabela da dona é material de curso com marca d'água de terceiros: NUNCA no repositório (fica em tabela-referencia-exames.csv,
-ignorado pelo git, e nos dados dela). Próximo: lançar resultados da paciente e relatório com as considerações; depois ler laudos.
+ignorado pelo git, e nos dados dela).
+Exames da paciente (09/12/2026): aba Exames na ficha → "Importar laudo (PDF)" (vários de uma vez). web/laudo.js lê o texto do
+PDF com pdf.js (web/vendor/pdfjs, build legacy, Apache 2.0; .mjs precisa de MIME JavaScript) e acha "nome → valor → unidade"
+por regras fixas (número decidido um a um: "5.20" decimal, "7.250" milhar). Reconhece pelo nome do marcador, APELIDOS
+padrão (laudo.js) e apelidos ensinados (campo apelidos do marcador: ao escolher o marcador de um nome novo, "Lembrar").
+Tela "Conferir leitura" (tudo editável) → registro exames (resultados em JSON com a faixa da tabela no dia) → comparativo
+com selo, coluna Anterior, considerações (padrão = texto_abaixo/ideal/acima do marcador), conclusão e Imprimir/salvar PDF.
+PDF em imagem (digitalizado) não é lido. Testado com laudos dos dois formatos da dona (sem expor dados) e laudos fictícios.
+Falta: guardar o PDF original no Drive; mostrar exames no painel da avaliação.
 ## Pendências definidas pela dona (09/12/2026), nesta ordem de lista
 1. Modelo de avaliação: a dona vai enviar o roteiro (avaliação = caderno de anotações; tipo Consulta/Reavaliação/Outros).
    Na avaliação, mostrar material da paciente para conduzir o atendimento: questionários respondidos e imagens

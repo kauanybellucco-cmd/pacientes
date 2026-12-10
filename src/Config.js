@@ -63,7 +63,10 @@ var EXTRAS = {
     comPaciente: true, servidor: ['respostas', 'respondido_em'] },
   // Tabela de referência de exames da profissional (não é de paciente). As faixas ficam como texto; o app interpreta.
   referencias: { aba: 'Referencias_Exames', campos: ['grupo', 'marcador', 'unidade', 'referencia', 'ideal', 'texto_abaixo', 'texto_ideal',
-    'texto_acima', 'nota', 'ordem', 'conferido_em'], comPaciente: false, servidor: [] }
+    'texto_acima', 'nota', 'ordem', 'conferido_em', 'apelidos'], comPaciente: false, servidor: [] },
+  // Exames da paciente: resultados lidos do laudo (JSON, com a faixa da tabela no dia) e as considerações da profissional.
+  exames: { aba: 'Exames', campos: ['data', 'laboratorio', 'arquivos', 'sexo', 'resultados', 'consideracoes', 'conclusao', 'avaliacao_id'],
+    comPaciente: true, servidor: [] }
 };
 
 /** Descrição única de qualquer tabela sincronizada. */

@@ -1,0 +1,2 @@
+pdf.js 4.10.38 (Mozilla, licença Apache 2.0, ver LICENSE.txt). Build "legacy" (funciona em aparelhos mais antigos).
+Usado só para ler o texto dos laudos em PDF, no próprio aparelho.

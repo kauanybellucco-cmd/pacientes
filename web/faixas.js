@@ -29,7 +29,8 @@ var Faixas = (function () {
 
   // Unidade comparável: "mcg/g de creatinina" e "µg/g creatinina" são a mesma.
   function normUnidade(u) {
-    return String(u || '').toLowerCase().replace(/\s+/g, '').replace(/µ|μ/g, 'mc').replace(/^ug/, 'mcg')
+    return String(u || '').toLowerCase().replace(/\s+/g, '').replace(/µ|μ/g, 'mc').replace(/^ug/, 'mcg').replace(/micro/g, 'mc')
+      .replace(/10[*^x]?6|x10⁶|10⁶/g, 'milhões').replace(/10[*^x]?3|x10³|10³/g, 'mil').replace(/\/ul$/, '/mm³').replace(/\/c[eé]lula$/, '')
       .replace(/de(?=creat)/g, '').replace(/creat\.?(inina)?/g, 'creatinina').replace(/mm3/g, 'mm³').replace(/\.$/, '');
   }
 
