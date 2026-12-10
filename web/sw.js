@@ -1,6 +1,6 @@
 /* Guarda o app no aparelho para abrir rápido e sem internet.
    Ao mudar qualquer arquivo do app, aumente VERSAO: é assim que os aparelhos recebem a atualização. */
-var VERSAO = 'pacientes-v21';
+var VERSAO = 'pacientes-v23';
 var ARQUIVOS = [
   './', './index.html', './estilos.css', './config.js', './cofre.js', './sincronia.js', './app.js',
   './manifest.webmanifest', './icone.svg', './icone-192.png', './icone-512.png'
@@ -20,6 +20,7 @@ self.addEventListener('activate', function (ev) {
 self.addEventListener('fetch', function (ev) {
   var req = ev.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (/\/q\.(html|js)$/.test(new URL(req.url).pathname)) return;  // página da paciente: sempre da internet
   ev.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (r) {
       if (r) return r;

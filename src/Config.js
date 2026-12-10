@@ -57,7 +57,10 @@ var ENTIDADES = {
 var EXTRAS = {
   modelos: { aba: 'Termos_Modelos', campos: ['titulo', 'texto'], comPaciente: false, servidor: [] },
   termos: { aba: 'Termos_Assinados', campos: ['modelo_id', 'titulo', 'texto', 'data', 'assinado_em'], comPaciente: true, servidor: ['arquivo_id', 'link'] },
-  fotos: { aba: 'Fotos', campos: ['avaliacao_id', 'momento', 'data'], comPaciente: true, servidor: ['arquivo_id', 'link'] }
+  fotos: { aba: 'Fotos', campos: ['avaliacao_id', 'questionario_id', 'momento', 'data'], comPaciente: true, servidor: ['arquivo_id', 'link'] },
+  // Questionário enviado à paciente. O código do link fica só no aparelho; aqui vai o hash. Respostas: só o servidor grava.
+  questionarios: { aba: 'Questionarios', campos: ['modelo_id', 'titulo', 'data', 'perguntas', 'codigo_hash', 'validade', 'enviado_em', 'avaliacao_id'],
+    comPaciente: true, servidor: ['respostas', 'respondido_em'] }
 };
 
 /** Descrição única de qualquer tabela sincronizada. */

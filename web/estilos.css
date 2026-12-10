@@ -244,3 +244,27 @@ input::placeholder { color: #b9b7ad; }
 .field .chip-outro input.chip-dias { width: 46px; min-height: 26px; padding: 2px 6px; border-radius: 999px; font-size: 16px; text-align: center; background: var(--cream); }
 input[type="date"]:disabled { opacity: .45; }
 @media(max-width:560px){ .retorno-linha > input[type="date"] { width: 100%; } }
+
+/* Página da paciente (q.html) */
+.pagina-q { background: var(--cream); }
+.q-topo { background: #fff; border-bottom: 1px solid var(--border); text-align: center; padding: 22px 0 18px; }
+.q-conteudo { max-width: 720px; margin: 0 auto; padding: 26px 16px 40px; }
+.q-titulo { font: 400 26px Georgia, serif; color: var(--olive-dark); margin: 6px 0 8px; }
+.q-texto { color: var(--muted); margin: 0 0 22px; }
+.q-pergunta { padding-bottom: 6px; }
+.q-opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.q-opcoes .chip { min-height: 40px; padding: 8px 16px; font-size: 14px; }
+.q-escala .chip { min-width: 40px; justify-content: center; padding: 8px 0; }
+.q-fotos { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.q-foto { position: relative; width: 96px; height: 96px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.q-foto img { width: 100%; height: 100%; object-fit: cover; }
+.q-remover { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(52,53,45,.75); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+.q-arquivo { display: none; }
+.q-consentimento { display: flex; gap: 10px; align-items: flex-start; margin: 22px 0 4px; font-weight: 400; font-size: 13px; color: var(--text); }
+.q-consentimento input { width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; flex-shrink: 0; }
+
+/* Questionários no app */
+.situacao-q { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; color: var(--muted); }
+.respostas-q { display: grid; gap: 14px; margin-bottom: 10px; }
+.respostas-q .field label { font-size: 12px; font-weight: 600; color: #66675c; margin-bottom: 4px; display: block; }
+.respostas-q .grade { margin-top: 4px; }

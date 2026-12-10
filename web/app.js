@@ -89,6 +89,7 @@
     { id: 'avaliacoes', icone: '▦', nome: 'Avaliações', descricao: 'Consultas e reavaliações, com as fotos', abrir: function () { moduloAvaliacoes(); } },
     { id: 'planos', icone: '▤', nome: 'Planos de tratamento', descricao: 'O que é apresentado à paciente depois da consulta', abrir: function () { moduloPlanos(); } },
     { id: 'termos', icone: '▥', nome: 'Termos', descricao: 'Modelos e documentos assinados', abrir: function () { moduloTermos(); } },
+    { id: 'questionarios', icone: '☑', nome: 'Questionários', descricao: 'Envie para a paciente responder e veja as respostas', abrir: function () { moduloQuestionarios(); } },
     { id: 'lixeira', icone: '♲', nome: 'Lixeira', descricao: 'Registros excluídos: restaure se foi engano', abrir: function () { moduloLixeira(); } }
   ];
   var menu = document.getElementById('menu');
@@ -281,6 +282,7 @@
     var novos = [];
     regs.forEach(function (r) {
       var l = estado.registros.get(r.id);
+      if (l && l.codigo && !r.codigo) r.codigo = l.codigo;  // o código do link existe só neste aparelho
       if (!l || String(r.atualizado_em) > String(l.atualizado_em)) novos.push(r);
       // Campos que só a nuvem preenche (ex.: arquivo já está no Drive) entram mesmo sem versão nova.
       else if (r.arquivo_id && r.arquivo_id !== l.arquivo_id) novos.push(Object.assign({}, l, { arquivo_id: r.arquivo_id, link: r.link }));
@@ -290,6 +292,7 @@
     await Cofre.gravarDaNuvem(novos);
     if (estado.tela === 'lista' || estado.tela === 'visao' || estado.tela === 'modulo') MODULOS.filter(function (m) { return m.id === estado.modulo; })[0].abrir();
     else if (estado.tela === 'ficha') ficha();
+    else if (estado.tela === 'questionario' && ativo(estado.registros.get(estado.questionario))) verQuestionario(estado.registros.get(estado.questionario));
     else if (estado.tela === 'avaliacao' && ativo(estado.registros.get(estado.avaliacao))) verAvaliacao(estado.registros.get(estado.avaliacao));
   }
 
@@ -386,6 +389,10 @@
 
     var acompanhar = el('section', { className: 'card' }, [
       el('h3', { className: 'module-title', textContent: 'Acompanhamentos' }),
+      linhaLista('Questionários respondidos', 'Ainda não importados na avaliação', String(lista('questionarios', function (q) { return q.respondido_em && !q.avaliacao_id; }).length).padStart(2, '0'),
+        function () { estado.filtroQ = { situacao: 'Respondido' }; moduloQuestionarios(); }, lista('questionarios', function (q) { return q.respondido_em && !q.avaliacao_id; }).length > 0),
+      linhaLista('Questionários aguardando resposta', 'Links enviados às pacientes', String(lista('questionarios', function (q) { return situacaoQ(q) === 'Aguardando resposta'; }).length).padStart(2, '0'),
+        function () { estado.filtroQ = { situacao: 'Aguardando resposta' }; moduloQuestionarios(); }),
       linhaLista('Avaliações em aberto', 'Retome para concluir', String(avaliacoes.filter(emAberto).length).padStart(2, '0'),
         function () { estado.filtroAval = { tipo: '', de: '', ate: '', aberto: true }; moduloAvaliacoes(); }, avaliacoes.some(emAberto)),
       linhaLista('Planos em andamento', 'Tratamentos ativos', String(andamento.length).padStart(2, '0'), function () { moduloPlanos(); }),
@@ -515,7 +522,7 @@
   }
 
   // ---------- excluir e lixeira ----------
-  var NOME_ENTIDADE = { pacientes: 'Paciente', avaliacoes: 'Avaliação', planos: 'Plano de tratamento', fotos: 'Foto', modelos: 'Modelo de termo' };
+  var NOME_ENTIDADE = { pacientes: 'Paciente', avaliacoes: 'Avaliação', planos: 'Plano de tratamento', fotos: 'Foto', modelos: 'Modelo de termo', questionarios: 'Questionário' };
   async function excluir(reg, pergunta, depois) {
     if (!confirm(pergunta + '\n\nO registro vai para a Lixeira e pode ser restaurado.')) return false;
     var agora = new Date().toISOString();
@@ -528,6 +535,7 @@
     var dono = r.paciente_id ? ' • ' + nomeDe(r.paciente_id) : '';
     if (r.entidade === 'pacientes') return r.nome;
     if (r.entidade === 'modelos') return r.titulo;
+    if (r.entidade === 'questionarios') return r.titulo + dono;
     if (r.entidade === 'avaliacoes') return (r.tipo || 'Avaliação') + ' — ' + dataBR(r.data) + dono;
     return dataBR(r.data) + dono;
   }
@@ -546,6 +554,155 @@
       }, true));
     });
     mostrar('Itens excluídos', nos, null, 'modulo', 'Lixeira');
+  }
+
+  // ---------- questionários (a paciente responde pelo link q.html#c=código) ----------
+  // O código do link fica só neste aparelho (campo local "codigo"); a nuvem guarda o hash dele.
+  var VALIDADE_Q_DIAS = 7;
+  function situacaoQ(r) { return r.respondido_em ? 'Respondido' : (r.validade && r.validade < hoje() ? 'Vencido' : 'Aguardando resposta'); }
+  function linkQ(r) { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'q.html#c=' + r.codigo; }
+  function hexDe(bytes) { return Array.from(new Uint8Array(bytes), function (b) { return b.toString(16).padStart(2, '0'); }).join(''); }
+  async function novoLink(reg) {
+    reg.codigo = hexDe(crypto.getRandomValues(new Uint8Array(16)));
+    reg.codigo_hash = hexDe(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(reg.codigo)));
+    reg.validade = somarDias(hoje(), VALIDADE_Q_DIAS);
+    reg.enviado_em = reg.atualizado_em = new Date().toISOString();
+    return reg;
+  }
+  async function criarEnvio(p, modelo) {
+    var agora = new Date().toISOString();
+    var reg = await novoLink({ id: crypto.randomUUID(), entidade: 'questionarios', paciente_id: p.id, modelo_id: modelo.id,
+      titulo: modelo.titulo, data: hoje(), perguntas: JSON.stringify(modelo.perguntas), criado_em: agora });
+    if (!await salvarRegistro(reg)) return;
+    estado.ficha = p.id;
+    sincronizarAgora();
+    verQuestionario(reg);
+  }
+  function escolherModeloQ(aoEscolher, aoVoltar) {
+    mostrar('Escolha o questionário', QUESTIONARIOS.map(function (m) {
+      return linhaLista(m.titulo, m.perguntas.length + ' perguntas', null, function () { aoEscolher(m); });
+    }), aoVoltar, 'escolher', 'Enviar questionário');
+  }
+  function novoQuestionario() {
+    var volta = estado.voltarLista;
+    escolherModeloQ(function (m) { escolherPaciente('Enviar: ' + m.titulo, function (p) { criarEnvio(p, m); }, volta); }, volta);
+  }
+
+  function moduloQuestionarios() {
+    estado.modulo = 'questionarios'; estado.voltarLista = moduloQuestionarios; estado.voltarDetalhe = moduloQuestionarios;
+    var f = estado.filtroQ || (estado.filtroQ = { situacao: '' });
+    var todos = lista('questionarios').sort(maisRecentes);
+    var resultado = el('div');
+    var opcoes = [['', 'Todos'], ['Aguardando resposta', 'Aguardando'], ['Respondido', 'Respondidos'], ['Vencido', 'Vencidos']];
+    var chips = el('div', { className: 'abas' }, opcoes.map(function (o) { return botao(o[1], function () { f.situacao = o[0]; desenhar(); }); }));
+    function desenhar() {
+      [].forEach.call(chips.children, function (b, i) { b.setAttribute('aria-selected', String(opcoes[i][0] === f.situacao)); });
+      var achados = todos.filter(function (r) { return !f.situacao || situacaoQ(r) === f.situacao; });
+      var nos = achados.slice(0, MAX_LISTA).map(function (r) { return cartaoAtendimento(r, true); });
+      resultado.replaceChildren.apply(resultado, nos.length ? nos : [semRegistros(todos.length ? 'Nenhum questionário nessa situação.' : 'Nenhum questionário enviado ainda.')]);
+    }
+    desenhar();
+    mostrar('Questionários enviados', [el('div', { className: 'filtros' }, [chips]), resultado], null, 'modulo', 'Questionários',
+      [botao('+ Enviar questionário', novoQuestionario, 'principal')]);
+  }
+
+  // Respostas no formato pergunta → resposta; fotos enviadas pela paciente em miniatura.
+  function respostasQ(r, alvo, voltarFoto) {
+    var perguntas = [], respostas = {};
+    try { perguntas = JSON.parse(r.perguntas || '[]'); respostas = JSON.parse(r.respostas || '{}'); } catch (e) { /* registro antigo */ }
+    var fotos = lista('fotos', function (f) { return f.questionario_id === r.id; });
+    alvo.append(el('div', { className: 'respostas-q' }, perguntas.map(function (pg) {
+      var corpo;
+      if (pg.tipo === 'fotos') {
+        corpo = fotos.length ? el('div', { className: 'grade' }, fotos.map(function (fo) {
+          var img = el('img', { alt: 'Foto enviada pela paciente' });
+          miniatura(fo).then(function (b) { if (b) img.src = urlDe(b); }).catch(function () {});
+          return el('button', { type: 'button', className: 'foto', onclick: function () { verFoto(fo, voltarFoto); } }, [img]);
+        })) : el('div', { className: 'valor vazio-campo', textContent: 'Nenhuma foto enviada' });
+      } else {
+        var v = respostas[pg.id];
+        v = Array.isArray(v) ? v.join(', ') : v;
+        corpo = el('div', { className: 'valor' + (v ? '' : ' vazio-campo'), textContent: v || '—' });
+      }
+      return el('div', { className: 'field' }, [el('label', { textContent: pg.texto }), corpo]);
+    })));
+  }
+
+  function verQuestionario(r) {
+    r = estado.registros.get(r.id) || r;
+    estado.questionario = r.id;
+    var p = estado.registros.get(r.paciente_id) || {};
+    var sit = situacaoQ(r);
+    var corpo = el('div');
+    var detalhe = sit === 'Respondido' ? 'Respondido em ' + new Date(r.respondido_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+      : sit === 'Vencido' ? 'O link venceu em ' + dataBR(r.validade) + ' sem resposta.' : 'Link válido até ' + dataBR(r.validade) + '.';
+    corpo.append(el('div', { className: 'situacao-q' }, [el('span', { className: 'status' + (sit === 'Respondido' ? '' : ' ouro'), textContent: sit }), el('span', { textContent: detalhe })]));
+    var topo = [];
+    if (!r.respondido_em) {
+      if (sit === 'Vencido' || !r.codigo) {
+        corpo.append(el('p', { className: 'ajuda', textContent: sit === 'Vencido' ? 'Gere um novo link para enviar de novo.'
+          : 'Este link foi criado em outro aparelho. Gere um novo link para enviar daqui (o anterior deixa de funcionar).' }));
+        topo.push(botao('Gerar novo link', async function () {
+          var n = await novoLink(Object.assign({}, r));
+          if (await salvarRegistro(n)) { sincronizarAgora(); verQuestionario(n); }
+        }, 'principal'));
+      } else {
+        var link = linkQ(r), nome = String(p.nome || '').split(' ')[0];
+        var msg = 'Olá' + (nome ? ', ' + nome : '') + '! Aqui é a Kauany Bellucco. Para preparar seu atendimento, responda este questionário ' +
+          '(leva poucos minutos): ' + link + '\nO link vale até ' + dataBR(r.validade) + '.';
+        var fone = String(p.telefone || '').replace(/\D/g, '');
+        if (fone.length === 10 || fone.length === 11) fone = '55' + fone;
+        var email = String(p.email || '').trim();
+        var aviso = el('p', { className: 'ajuda' });
+        Cofre.lerFila().then(function (fila) {
+          if (fila.some(function (x) { return x.id === r.id; })) aviso.textContent = '⏳ O link só funciona depois que o app enviar este questionário para a nuvem (precisa de internet).';
+        }).catch(function () {});
+        corpo.append(
+          el('h3', { className: 'module-title', textContent: 'Enviar para ' + (p.nome || 'a paciente') }),
+          el('div', { className: 'linha' }, [
+            el('a', { className: 'btn primary', href: 'https://wa.me/' + fone + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener', textContent: 'Enviar pelo WhatsApp' }),
+            email ? el('a', { className: 'btn', href: 'mailto:' + email.replace(/[\s?&]/g, '') + '?subject=' + encodeURIComponent(r.titulo) + '&body=' + encodeURIComponent(msg), textContent: 'Enviar por e-mail' }) : null,
+            botao('Copiar link', function () {
+              navigator.clipboard.writeText(link).then(function () { avisar('Link copiado.'); }, function () { avisar('Não consegui copiar. Use o WhatsApp ou o e-mail.'); });
+            })
+          ]),
+          aviso);
+        if (!fone) corpo.append(el('p', { className: 'ajuda', textContent: 'Sem telefone no cadastro: o WhatsApp vai pedir para escolher o contato.' }));
+      }
+    } else {
+      var av = r.avaliacao_id && estado.registros.get(r.avaliacao_id);
+      if (ativo(av)) {
+        corpo.append(el('div', { className: 'alerta-aberto' }, [linhaLista('Importado na avaliação de ' + dataBR(av.data), (av.tipo || 'Avaliação') + ' — toque para abrir', 'Importado', function () { verAvaliacao(av); })]));
+      } else {
+        topo.push(botao('Importar na avaliação', function () { importarQ(r); }, 'principal'));
+      }
+      corpo.append(el('h3', { className: 'module-title', textContent: 'Respostas' }));
+      respostasQ(r, corpo, function () { verQuestionario(r); });
+    }
+    corpo.append(el('div', { className: 'linha zona-excluir' }, [botao(r.respondido_em ? 'Excluir questionário' : 'Cancelar envio', function () {
+      excluir(r, r.respondido_em ? 'Excluir este questionário respondido?' : 'Cancelar este envio? O link deixa de funcionar.', estado.voltarDetalhe || ficha);
+    }, 'perigo')]));
+    mostrar(r.titulo, [corpo], estado.voltarDetalhe || ficha, 'questionario', p.nome || '', topo);
+  }
+
+  // Importar: liga o questionário a uma avaliação da paciente (as respostas e fotos aparecem dentro dela).
+  function importarQ(r) {
+    var avs = lista('avaliacoes', function (a) { return a.paciente_id === r.paciente_id; }).sort(maisRecentes);
+    async function ligar(av) {
+      var n = Object.assign({}, estado.registros.get(r.id) || r, { avaliacao_id: av.id, atualizado_em: new Date().toISOString() });
+      if (!await salvarRegistro(n)) return;
+      avisar('Importado na avaliação.');
+      estado.ficha = r.paciente_id;
+      verAvaliacao(av);
+    }
+    var nos = [linhaLista('+ Nova avaliação', 'Cria uma avaliação de hoje (em aberto) com este questionário', null, async function () {
+      var agora = new Date().toISOString();
+      var av = { id: crypto.randomUUID(), entidade: 'avaliacoes', paciente_id: r.paciente_id, tipo: 'Consulta', data: hoje(),
+        situacao: 'Em aberto', criado_em: agora, atualizado_em: agora };
+      if (await salvarRegistro(av)) ligar(av);
+    })];
+    avs.forEach(function (av) { nos.push(linhaLista(dataBR(av.data) + ' • ' + (av.tipo || 'Avaliação'), String(av.anotacoes || '').slice(0, 100), emAberto(av) ? 'Em aberto' : 'Concluída', function () { ligar(av); }, emAberto(av))); });
+    mostrar('Importar em qual avaliação?', nos, function () { verQuestionario(r); }, 'escolher', nomeDe(r.paciente_id));
   }
 
   // Opções padrão + tudo que já foi digitado nesse campo (vem dos registros, então vale em todos os aparelhos).
@@ -881,8 +1038,8 @@
   function abrir(id, aba) { estado.ficha = id; estado.aba = aba; ficha(); }
   function maisRecentes(a, b) { return String(b.data).localeCompare(String(a.data)) || String(b.criado_em).localeCompare(String(a.criado_em)); }
 
-  var ABAS = { dados: 'Cadastro', avaliacoes: 'Avaliações', planos: 'Planos', termos: 'Termos' };
-  var NO_HISTORICO = { avaliacoes: true, planos: true, termos: true };
+  var ABAS = { dados: 'Cadastro', avaliacoes: 'Avaliações', planos: 'Planos', questionarios: 'Questionários', termos: 'Termos' };
+  var NO_HISTORICO = { avaliacoes: true, planos: true, termos: true, questionarios: true };
 
   // Mostra os dados na mesma grade e seções do formulário.
   function mostrarCampos(chave, r, alvo) {
@@ -917,6 +1074,13 @@
       texto = [String(r.anotacoes || '').slice(0, 120), n ? n + ' foto(s)' : ''].filter(Boolean).join(' • ');
       selo = emAberto(r) ? 'Em aberto' : 'Concluída'; ouro = emAberto(r);
       acao = emAberto(r) ? function () { formulario('avaliacoes', r, voltarPara); } : function () { verAvaliacao(r); };
+    } else if (r.entidade === 'questionarios') {
+      var sq = situacaoQ(r);
+      titulo = r.titulo;
+      texto = sq === 'Respondido' ? 'Respondido' + (r.avaliacao_id ? ' • importado na avaliação' : ' • ainda não importado na avaliação')
+        : sq === 'Vencido' ? 'O link venceu sem resposta' : 'Link válido até ' + dataBR(r.validade);
+      selo = sq === 'Aguardando resposta' ? 'Aguardando' : sq; ouro = sq === 'Respondido' && !r.avaliacao_id;
+      acao = function () { verQuestionario(r); };
     } else if (r.entidade === 'planos') {
       titulo = 'Plano de tratamento';
       texto = String(r.objetivo || '').slice(0, 120);
@@ -959,6 +1123,11 @@
       historico(p, corpo);
     } else if (k === 'termos') {
       abaTermos(p, corpo);
+    } else if (k === 'questionarios') {
+      acao = botao('+ Enviar questionário', function () { escolherModeloQ(function (m) { criarEnvio(p, m); }, ficha); }, 'principal');
+      var qs = lista('questionarios', function (r) { return r.paciente_id === p.id; }).sort(maisRecentes);
+      if (!qs.length) corpo.append(el('p', { className: 'vazio', textContent: 'Nenhum questionário enviado ainda.' }));
+      qs.forEach(function (r) { corpo.append(cartaoAtendimento(r)); });
     } else {
       var novo = k === 'avaliacoes' ? '+ Nova avaliação' : '+ Novo plano';
       acao = botao(novo, function () { formulario(k, { paciente_id: p.id }, ficha); }, 'principal');
@@ -976,6 +1145,10 @@
     estado.avaliacao = av.id;
     var corpo = el('div');
     mostrarCampos('avaliacoes', av, corpo);
+    lista('questionarios', function (q) { return q.avaliacao_id === av.id; }).forEach(function (q) {
+      corpo.append(el('h3', { className: 'module-title', textContent: 'Questionário: ' + q.titulo }));
+      respostasQ(q, corpo, function () { verAvaliacao(av); });
+    });
     corpo.append(el('h3', { className: 'module-title', textContent: 'Fotos' }));
     blocoFotos(av, corpo);
     corpo.append(el('div', { className: 'linha zona-excluir' }, [botao('Excluir avaliação', function () {
@@ -1003,7 +1176,7 @@
     });
   }
 
-  function rotuloFoto(r) { return dataBR(r.data) + ' — ' + (r.momento === 'depois' ? 'Depois' : 'Antes') + (r.arquivo_id ? '' : ' ⏳'); }
+  function rotuloFoto(r) { return dataBR(r.data) + ' — ' + (r.momento === 'questionario' ? 'Enviada pela paciente' : r.momento === 'depois' ? 'Depois' : 'Antes') + (r.arquivo_id ? '' : ' ⏳'); }
 
   // Foto inteira: do aparelho; se não estiver (feita em outro aparelho), baixa da nuvem e guarda.
   async function fotoCheia(r) {
@@ -1058,9 +1231,9 @@
     } catch (e) { avisar(e.message); }
   }
 
-  async function verFoto(r) {
+  async function verFoto(r, voltarPara) {
     var area = el('div', { className: 'foto-cheia' }, [el('p', { className: 'vazio', textContent: 'Carregando...' })]);
-    function voltarFoto() { var av = estado.registros.get(r.avaliacao_id); if (ativo(av)) verAvaliacao(av); else ficha(); }
+    function voltarFoto() { if (voltarPara) return voltarPara(); var av = estado.registros.get(r.avaliacao_id); if (ativo(av)) verAvaliacao(av); else ficha(); }
     mostrar(rotuloFoto(r), [area], voltarFoto, 'foto', nomeDe(r.paciente_id),
       [botao('Excluir foto', function () { excluir(r, 'Excluir esta foto?', voltarFoto); }, 'perigo')]);
     var b = null;

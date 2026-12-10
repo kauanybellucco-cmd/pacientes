@@ -98,7 +98,14 @@ Para simular um 2º aparelho no teste, use http://127.0.0.1:8123 (outra origem =
 1. Modelo de avaliação: a dona vai enviar o roteiro (avaliação = caderno de anotações; tipo Consulta/Reavaliação/Outros).
    Na avaliação, mostrar material da paciente para conduzir o atendimento: questionários respondidos e imagens
    (fotos de avaliações anteriores). Proposta: painel de consulta ao lado/abaixo, sem sair do formulário.
-2. Questionários (módulo próprio): a dona vai enviar os Google Forms atuais. Proposta já apresentada: modelos de
+2. Questionários (módulo próprio) — FEITO o teste (09/12/2026): modelo "Questionário de teste" em QUESTIONARIOS
+   (web/config.js); página pública web/q.html + q.js (link q.html#c=código, 32 hex; sw.js não intercepta q.*).
+   Nuvem: src/Questionarios.js (ações públicas questionario/responderQuestionario, só com código; planilha guarda
+   sha256 do código; uso único; validade 7 dias; fotos JPEG viram linhas em Fotos com questionario_id).
+   App: módulo Questionários, aba na ficha, envio por WhatsApp/e-mail/copiar, "Importar na avaliação"
+   (campo avaliacao_id; respostas e fotos aparecem na avaliação). Código do link só no aparelho (campo local codigo).
+   Falta: a dona enviar os Google Forms atuais para virarem modelos; editor de modelos; texto de consentimento revisado.
+   Original: Proposta já apresentada: modelos de
    questionário; envio por WhatsApp/e-mail com link exclusivo de uso único e validade; página pública para a
    paciente responder (com consentimento LGPD); respostas na ficha; situação Enviado/Respondido/Vencido.
 3. Lista de produtos com nomes genéricos, para montar o plano de tratamento mais rápido.

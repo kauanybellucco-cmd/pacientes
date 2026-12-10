@@ -21,6 +21,9 @@ function doPost(e) {
 function atender_(p) {
   if (!p || typeof p !== 'object') throw erro_('Pedido inválido.', 'pedido');
   if (p.acao === 'entrar') return entrar_(p);
+  // Página da paciente (sem login): só com o código do link de um questionário.
+  if (p.acao === 'questionario') return abrirQuestionario_(p);
+  if (p.acao === 'responderQuestionario') return responderQuestionario_(p);
   validarToken_(p.token);
   if (p.acao === 'enviar') return enviar_(p.registros);
   if (p.acao === 'receber') return receber_(Number(p.desde) || 0);

@@ -7,6 +7,22 @@ var NUVEM = { url: 'https://script.google.com/macros/s/AKfycbzYQfFz2lkw8Q8KKKAfC
 
 // tipo: text | date | tel | email | textarea | select | sugestao
 // sugestao: texto livre com lista de sugestões = opcoes + tudo que já foi digitado nesse campo (aprende sozinho).
+// Modelos de questionário que a paciente responde pelo link (página q.html).
+// tipos de pergunta: texto | textarea | escolha (opcoes) | multipla (opcoes) | simnao | escala (0 a 10) | fotos (maximo)
+// obrigatoria: true exige resposta. As perguntas vão junto com cada envio (mudar o modelo não muda envios antigos).
+var QUESTIONARIOS = [
+  { id: 'teste', titulo: 'Questionário de teste', perguntas: [
+    { id: 'queixa', texto: 'Qual é a sua principal queixa ou objetivo hoje?', tipo: 'textarea', obrigatoria: true },
+    { id: 'rotina', texto: 'Como é a sua rotina de cuidados com a pele?', tipo: 'escolha',
+      opcoes: ['Não tenho rotina', 'Básica (limpeza e hidratação)', 'Completa (limpeza, tratamento e protetor)'] },
+    { id: 'protetor', texto: 'Usa protetor solar todos os dias?', tipo: 'simnao' },
+    { id: 'reacoes', texto: 'Sua pele já reagiu a algum destes?', tipo: 'multipla', opcoes: ['Ácidos', 'Perfume', 'Sol', 'Maquiagem', 'Nenhum'] },
+    { id: 'satisfacao', texto: 'De 0 a 10, quanto você está satisfeita com a sua pele hoje?', tipo: 'escala' },
+    { id: 'fotos', texto: 'Fotos do rosto (de frente e de lado)', tipo: 'fotos', maximo: 4,
+      ajuda: 'Sem maquiagem, com boa luz, de preferência luz do dia.' }
+  ] }
+];
+
 // Seções dos formulários: ícone e descrição mostrados no cabeçalho de cada bloco.
 var SECOES = {
   'Dados pessoais': { icone: '♙', texto: 'Identificação da paciente' },
