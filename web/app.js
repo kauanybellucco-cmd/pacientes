@@ -712,10 +712,11 @@
   // A leitura das faixas é feita por regras fixas (faixas.js), sem IA. Cada marcador tem situação:
   // "Precisa de ajuste" (linha não entendida), "A conferir" (ainda não conferido pela profissional) ou "Conferido".
   function porOrdem(a, b) { return (parseFloat(a.ordem) || 0) - (parseFloat(b.ordem) || 0) || String(a.marcador).localeCompare(String(b.marcador), 'pt-BR'); }
-  function situacaoRef(m, todos) {
-    if (Faixas.checar(m, todos).some(function (x) { return x.nivel === 'erro'; })) return 'Precisa de ajuste';
-    return m.conferido_em ? 'Conferido' : 'A conferir';
-  }
+  // A tabela é da profissional e foi conferida por ela (decisão de 09/12/2026): todo marcador é "Conferido".
+  // O que a verificação automática encontrar vira só um asterisco; a explicação vai nas considerações do exame.
+  function situacaoRef() { return 'Conferido'; }
+  function temObservacao(m, todos) { return Faixas.checar(m, todos).length > 0; }
+  function nomeComAsterisco(m, todos) { return m.marcador + (temObservacao(m, todos) ? ' *' : ''); }
   function resumoRef(m) {
     var r = Faixas.linhas(m.referencia).join(' / '), i = Faixas.linhas(m.ideal).join(' / ');
     return (r ? 'Ref.: ' + r : '') + (r && i ? '  •  ' : '') + (i ? 'Ideal: ' + i : '') || 'Sem valores';
@@ -725,22 +726,19 @@
     estado.modulo = 'referencias'; estado.voltarLista = moduloReferencias;
     var f = estado.filtroRef || (estado.filtroRef = { situacao: '', busca: '' });
     var todos = lista('referencias').sort(porOrdem);
-    var sit = new Map(todos.map(function (m) { return [m.id, situacaoRef(m, todos)]; }));
-    var conta = function (s) { return todos.filter(function (m) { return sit.get(m.id) === s; }).length; };
-    var opcoes = [['', 'Todos (' + todos.length + ')'], ['Precisa de ajuste', 'Precisa de ajuste (' + conta('Precisa de ajuste') + ')'],
-      ['A conferir', 'A conferir (' + conta('A conferir') + ')'], ['Conferido', 'Conferidos (' + conta('Conferido') + ')']];
+    var obs = new Set(todos.filter(function (m) { return temObservacao(m, todos); }).map(function (m) { return m.id; }));
+    var opcoes = [['', 'Todos (' + todos.length + ')'], ['obs', 'Com asterisco * (' + obs.size + ')']];
     var chips = el('div', { className: 'abas' }, opcoes.map(function (o) { return botao(o[1], function () { f.situacao = o[0]; desenhar(); }); }));
     var busca = el('input', { type: 'search', placeholder: 'Buscar marcador (ex.: ferritina)', value: f.busca, oninput: function () { f.busca = busca.value; desenhar(); } });
     var resultado = el('div');
     function desenhar() {
       [].forEach.call(chips.children, function (b, i) { b.setAttribute('aria-selected', String(opcoes[i][0] === f.situacao)); });
       var q = semAcento(f.busca.trim());
-      var achados = todos.filter(function (m) { return (!f.situacao || sit.get(m.id) === f.situacao) && (!q || semAcento(m.marcador + ' ' + m.grupo).indexOf(q) >= 0); });
+      var achados = todos.filter(function (m) { return (f.situacao !== 'obs' || obs.has(m.id)) && (!q || semAcento(m.marcador + ' ' + m.grupo).indexOf(q) >= 0); });
       var nos = [], grupo = null;
       achados.forEach(function (m) {
         if (m.grupo !== grupo) { grupo = m.grupo; nos.push(el('h3', { className: 'module-title', textContent: grupo || 'Sem grupo' })); }
-        var s = sit.get(m.id);
-        nos.push(linhaLista(m.marcador, resumoRef(m), s, function () { verMarcador(m); }, s !== 'Conferido'));
+        nos.push(linhaLista(m.marcador + (obs.has(m.id) ? ' *' : ''), resumoRef(m), 'Conferido', function () { verMarcador(m); }));
       });
       if (!nos.length) nos.push(semRegistros(todos.length ? 'Nenhum marcador encontrado.' : 'Nenhum marcador cadastrado. Use "Importar tabela" ou "+ Novo marcador".'));
       resultado.replaceChildren.apply(resultado, nos);
@@ -749,8 +747,8 @@
     var arquivo = el('input', { type: 'file', accept: '.csv,text/csv', className: 'escondido' });
     arquivo.onchange = function () { var a = arquivo.files[0]; arquivo.value = ''; if (a) importarReferencias(a, todos); };
     mostrar('Tabela de referência de exames', [
-      el('p', { className: 'ajuda', textContent: 'O sistema lê cada faixa por regras fixas (sem IA) e mostra como entendeu. Confira cada marcador ' +
-        'e toque em "Marcar como conferido". Se mudar um valor depois, ele volta para "A conferir".' }),
+      el('p', { className: 'ajuda', textContent: 'Tabela conferida: todos os marcadores valem como estão. O sistema lê cada faixa por regras fixas (sem IA). ' +
+        '* = a verificação automática deixou uma observação (abra o marcador para ver); explique o que for preciso nas considerações do exame.' }),
       el('div', { className: 'filtros' }, [chips, busca]), resultado, arquivo
     ], null, 'modulo', 'Tabela de exames',
       [botao('Importar tabela (CSV)', function () { arquivo.click(); }), botao('+ Novo marcador', function () { verMarcador({}); }, 'principal')]);
@@ -777,7 +775,7 @@
       var ex = porChave.get(chave(dados.grupo, dados.marcador));
       if (!ex) return novos.push({ dados: dados, conf: conf });
       var mudouValor = ['referencia', 'ideal', 'unidade'].some(function (k) { return k in dados && (ex[k] || '') !== dados[k]; });
-      var mudou = mudouValor || Object.keys(dados).some(function (k) { return (ex[k] || '') !== dados[k]; }) || (conf && !ex.conferido_em);
+      var mudou = mudouValor || Object.keys(dados).some(function (k) { return (ex[k] || '') !== dados[k]; }) || !ex.conferido_em;
       if (mudou) mudados.push({ ex: ex, dados: dados, conf: conf, mudouValor: mudouValor }); else iguais++;
     });
     if (!novos.length && !mudados.length) return avisar('Sua tabela já está igual ao arquivo (' + iguais + ' marcadores).');
@@ -785,19 +783,19 @@
     if (novos.length) msg.push('• ' + novos.length + ' marcadores novos');
     if (mudados.length) msg.push('• ' + mudados.length + ' marcadores atualizados com os valores do arquivo (suas considerações e os nomes ensinados continuam)');
     if (iguais) msg.push('• ' + iguais + ' já estavam iguais');
-    if (!confirm('Importar a tabela?\n\n' + msg.join('\n') + '\n\n' + (conferidos ? 'Os marcados como conferidos no arquivo entram como "Conferido".' : 'Os novos e os que mudarem de valor ficam "A conferir".'))) return;
+    if (!confirm('Importar a tabela?\n\n' + msg.join('\n') + '\n\n' + 'Todos entram como "Conferido".')) return;
     var base = todos.reduce(function (mx, m) { return Math.max(mx, parseFloat(m.ordem) || 0); }, 0);
     var total = novos.length + mudados.length, feitos = 0;
     for (var i = 0; i < novos.length; i++) {
       var agora = new Date().toISOString();
       var reg = Object.assign({ id: crypto.randomUUID(), entidade: 'referencias', unidade: '', texto_abaixo: '', texto_ideal: '', texto_acima: '',
-        apelidos: '', ordem: String(base + i + 1), criado_em: agora }, novos[i].dados, { conferido_em: novos[i].conf ? agora : '', atualizado_em: agora });
+        apelidos: '', ordem: String(base + i + 1), criado_em: agora }, novos[i].dados, { conferido_em: agora, atualizado_em: agora });
       if (!await salvarRegistro(reg)) return;
       if (++feitos % 20 === 0) avisar('Importando... ' + feitos + ' de ' + total);
     }
     for (var j = 0; j < mudados.length; j++) {
       var x = mudados[j], quando = new Date().toISOString();
-      var conferido = x.conf ? (x.mudouValor ? quando : (x.ex.conferido_em || quando)) : (x.mudouValor ? '' : (x.ex.conferido_em || ''));
+      var conferido = x.ex.conferido_em || quando;
       if (!await salvarRegistro(Object.assign({}, x.ex, x.dados, { conferido_em: conferido, atualizado_em: quando }))) return;
       if (++feitos % 20 === 0) avisar('Importando... ' + feitos + ' de ' + total);
     }
@@ -873,27 +871,24 @@
     form.addEventListener('input', function (ev) { if (ev.target === teste) return; clearTimeout(t); t = setTimeout(desenharPainel, 200); });
     desenharPainel();
 
-    var erros = function () { return Faixas.checar(atual(), todos).some(function (x) { return x.nivel === 'erro'; }); };
-    async function salvar(conferir) {
+    async function salvar() {
       var r = atual();
       if (!r.marcador) return avisar('Preencha o nome do marcador.');
-      if (conferir && erros()) return avisar('Ajuste as linhas que o sistema não entendeu antes de marcar como conferido.');
       var agora = new Date().toISOString();
-      var mudouValor = ['referencia', 'ideal', 'unidade'].some(function (k) { return (m[k] || '') !== r[k]; });
-      if (conferir) r.conferido_em = agora; else if (mudouValor) r.conferido_em = '';
+      r.conferido_em = m.conferido_em || agora;
       r.atualizado_em = agora;
       if (!r.id) { r.id = crypto.randomUUID(); r.entidade = 'referencias'; r.criado_em = agora; r.ordem = String(todos.reduce(function (mx, x) { return Math.max(mx, parseFloat(x.ordem) || 0); }, 0) + 1); }
       if (!await salvarRegistro(r)) return;
-      avisar(conferir ? 'Conferido.' : (mudouValor && m.conferido_em ? 'Salvo. Como os valores mudaram, ele voltou para "A conferir".' : 'Salvo.'));
+      avisar('Salvo.');
       moduloReferencias();
     }
     var situ = m.id ? situacaoRef(m, todos) : 'Novo';
     var rodape = el('div', { className: 'form-footer' }, [
-      el('span', { className: 'ajuda', textContent: m.conferido_em ? 'Conferido em ' + new Date(m.conferido_em).toLocaleDateString('pt-BR') : 'Ainda não conferido' }),
+      el('span', { className: 'ajuda', textContent: 'Conferido' + (m.conferido_em ? ' em ' + new Date(m.conferido_em).toLocaleDateString('pt-BR') : '') +
+        (m.id && temObservacao(m, todos) ? ' • * tem observação da verificação automática (ao lado)' : '') }),
       el('div', { className: 'actions' }, [
         m.id ? botao('Excluir', function () { excluir(m, 'Excluir o marcador "' + m.marcador + '"?', moduloReferencias); }, 'perigo') : null,
-        botao('Salvar', function () { salvar(false); }),
-        botao('Salvar e marcar como conferido', function () { salvar(true); }, 'principal')
+        botao('Salvar', salvar, 'principal')
       ])]);
     mostrar(m.marcador || 'Novo marcador', [el('div', { className: 'com-painel' }, [el('div', {}, [form, rodape]), painel])],
       moduloReferencias, 'formulario', (m.grupo || 'Tabela de exames') + (m.id ? ' • ' + situ : ''));
@@ -1171,7 +1166,9 @@
       var t = el('textarea', { rows: 2, value: cons[r.marcador_id] != null ? cons[r.marcador_id] : consideracaoPadrao(m, a), placeholder: 'Sua consideração (opcional)' });
       textos[r.marcador_id] = t;
       nos.push(el('div', { className: 'cmp-item tom-borda-' + a.tom }, [
-        el('div', { className: 'cmp-topo' }, [el('strong', { textContent: r.marcador }), el('span', { className: 'tom tom-' + a.tom, textContent: a.resumo })]),
+        el('div', { className: 'cmp-topo' }, [el('strong', {}, [document.createTextNode(r.marcador),
+          estado.registros.get(r.marcador_id) && temObservacao(estado.registros.get(r.marcador_id), lista('referencias'))
+            ? el('span', { className: 'nao-imprimir', title: 'Observação da verificação automática na tabela: explique nas considerações', textContent: ' *' }) : null]), el('span', { className: 'tom tom-' + a.tom, textContent: a.resumo })]),
         el('div', { className: 'cmp-valores' }, [
           el('div', {}, [el('small', { textContent: 'Resultado' }), el('b', { textContent: numBR(r.valor) + (r.unidade || r.unidade_laudo ? ' ' + (r.unidade || r.unidade_laudo) : '') })]),
           el('div', {}, [el('small', { textContent: 'Sua referência' }), el('span', { textContent: Faixas.linhas(r.referencia).join(' / ') || '—' }), seloColuna(sRef)]),
