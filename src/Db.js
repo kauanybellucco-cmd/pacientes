@@ -47,7 +47,7 @@ function atualizar_(nome, id, obj) {
 function colunas_(chave) {
   var t = tabela_(chave);
   return ['id'].concat(t.comPaciente ? ['paciente_id'] : []).concat(t.servidor).concat(t.campos)
-    .concat(['criado_em', 'atualizado_em', 'sincronizado_em']);
+    .concat(['criado_em', 'atualizado_em', 'excluido_em', 'sincronizado_em']);
 }
 
 /** Aba da tabela, criada e completada se preciso. */

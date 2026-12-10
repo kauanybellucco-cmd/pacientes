@@ -61,9 +61,15 @@
   function dataBR(d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d; }
   function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   function hoje() { return new Date().toLocaleDateString('en-CA'); }  // AAAA-MM-DD no fuso do aparelho
+  // Excluir = marcar excluido_em (vai para a Lixeira e pode ser restaurado). Registro de paciente excluída também some.
+  function ativo(r) {
+    if (!r || r.excluido_em) return false;
+    var p = r.paciente_id && estado.registros.get(r.paciente_id);
+    return !(p && p.excluido_em);
+  }
   function lista(entidade, filtro) {
     var r = [];
-    estado.registros.forEach(function (x) { if (x.entidade === entidade && (!filtro || filtro(x))) r.push(x); });
+    estado.registros.forEach(function (x) { if (x.entidade === entidade && ativo(x) && (!filtro || filtro(x))) r.push(x); });
     return r;
   }
   window.addEventListener('unhandledrejection', function (ev) { avisar('Erro: ' + (ev.reason && ev.reason.message || ev.reason)); });
@@ -82,7 +88,8 @@
     { id: 'pacientes', icone: '♙', nome: 'Pacientes', descricao: 'Cadastro e histórico de atendimento', abrir: function () { inicio(); } },
     { id: 'avaliacoes', icone: '▦', nome: 'Avaliações', descricao: 'Consultas e reavaliações, com as fotos', abrir: function () { moduloAvaliacoes(); } },
     { id: 'planos', icone: '▤', nome: 'Planos de tratamento', descricao: 'O que é apresentado à paciente depois da consulta', abrir: function () { moduloPlanos(); } },
-    { id: 'termos', icone: '▥', nome: 'Termos', descricao: 'Modelos e documentos assinados', abrir: function () { moduloTermos(); } }
+    { id: 'termos', icone: '▥', nome: 'Termos', descricao: 'Modelos e documentos assinados', abrir: function () { moduloTermos(); } },
+    { id: 'lixeira', icone: '♲', nome: 'Lixeira', descricao: 'Registros excluídos: restaure se foi engano', abrir: function () { moduloLixeira(); } }
   ];
   var menu = document.getElementById('menu');
   function itemMenu(icone, nome, acao, id) {
@@ -283,7 +290,7 @@
     await Cofre.gravarDaNuvem(novos);
     if (estado.tela === 'lista' || estado.tela === 'visao' || estado.tela === 'modulo') MODULOS.filter(function (m) { return m.id === estado.modulo; })[0].abrir();
     else if (estado.tela === 'ficha') ficha();
-    else if (estado.tela === 'avaliacao' && estado.registros.get(estado.avaliacao)) verAvaliacao(estado.registros.get(estado.avaliacao));
+    else if (estado.tela === 'avaliacao' && ativo(estado.registros.get(estado.avaliacao))) verAvaliacao(estado.registros.get(estado.avaliacao));
   }
 
   async function atualizarStatus() {
@@ -507,6 +514,40 @@
       [botao('Assinar termo', novoTermo), botao('+ Novo modelo', function () { editarModelo({}); }, 'principal')]);
   }
 
+  // ---------- excluir e lixeira ----------
+  var NOME_ENTIDADE = { pacientes: 'Paciente', avaliacoes: 'Avaliação', planos: 'Plano de tratamento', fotos: 'Foto', modelos: 'Modelo de termo' };
+  async function excluir(reg, pergunta, depois) {
+    if (!confirm(pergunta + '\n\nO registro vai para a Lixeira e pode ser restaurado.')) return false;
+    var agora = new Date().toISOString();
+    if (!await salvarRegistro(Object.assign({}, reg, { excluido_em: agora, atualizado_em: agora }))) return false;
+    avisar('Movido para a Lixeira.');
+    if (depois) depois();
+    return true;
+  }
+  function descricaoExcluido(r) {
+    var dono = r.paciente_id ? ' • ' + nomeDe(r.paciente_id) : '';
+    if (r.entidade === 'pacientes') return r.nome;
+    if (r.entidade === 'modelos') return r.titulo;
+    if (r.entidade === 'avaliacoes') return (r.tipo || 'Avaliação') + ' — ' + dataBR(r.data) + dono;
+    return dataBR(r.data) + dono;
+  }
+  function moduloLixeira() {
+    estado.modulo = 'lixeira'; estado.voltarLista = moduloLixeira; estado.voltarDetalhe = moduloLixeira;
+    var itens = [];
+    estado.registros.forEach(function (r) { if (r.excluido_em && NOME_ENTIDADE[r.entidade]) itens.push(r); });
+    itens.sort(function (a, b) { return String(b.excluido_em).localeCompare(String(a.excluido_em)); });
+    var nos = [el('p', { className: 'ajuda', textContent: 'Toque num item para restaurar. Ao restaurar uma paciente, as avaliações, planos e fotos dela voltam junto.' })];
+    if (!itens.length) nos.push(semRegistros('A Lixeira está vazia.'));
+    itens.slice(0, MAX_LISTA).forEach(function (r) {
+      nos.push(linhaLista(NOME_ENTIDADE[r.entidade] + ': ' + descricaoExcluido(r), 'Excluído em ' + new Date(r.excluido_em).toLocaleDateString('pt-BR'), 'Restaurar', async function () {
+        if (!confirm('Restaurar ' + NOME_ENTIDADE[r.entidade].toLowerCase() + ' "' + descricaoExcluido(r) + '"?')) return;
+        var reg = Object.assign({}, r, { excluido_em: '', atualizado_em: new Date().toISOString() });
+        if (await salvarRegistro(reg)) { avisar('Restaurado.'); moduloLixeira(); }
+      }, true));
+    });
+    mostrar('Itens excluídos', nos, null, 'modulo', 'Lixeira');
+  }
+
   // Opções padrão + tudo que já foi digitado nesse campo (vem dos registros, então vale em todos os aparelhos).
   function sugestoes(chave, c) {
     var vistos = {};
@@ -709,9 +750,29 @@
       : (registro.id ? 'As alterações ficam no aparelho e vão para a nuvem quando houver internet.' : 'Salvo no aparelho na hora; vai para a nuvem quando houver internet.') });
     form.append(el('div', { className: 'form-footer' }, [
       indicador,
-      el('div', { className: 'actions' }, [aoVoltar ? botao(auto ? 'Voltar' : 'Cancelar', aoVoltar) : null, salvarBtn])
+      el('div', { className: 'actions' }, [botaoExcluir(), aoVoltar ? botao(auto ? 'Voltar' : 'Cancelar', aoVoltar) : null, salvarBtn])
     ]));
     if (auto) var autosalvar = salvamentoAutomatico(chave, registro, entradas, form, indicador);
+    function botaoExcluir() {
+      var depois = aoVoltar || function () { (estado.voltarLista || inicio)(); };
+      if (auto && (!registro.id || registro.situacao === 'Em aberto')) {
+        return botao('Descartar', async function () {
+          await autosalvar.salvar();
+          var a = autosalvar.atual();
+          if (!a.id) { rascunho = null; return depois(); }
+          if (await excluir(a, 'Descartar esta avaliação em aberto?', null)) { rascunho = null; depois(); }
+        }, 'perigo');
+      }
+      if (!registro.id) return null;
+      var pergunta = chave === 'pacientes'
+        ? 'Excluir a paciente ' + registro.nome + '? As avaliações, planos e fotos dela também saem das telas.'
+        : 'Excluir este registro (' + (NOME_ENTIDADE[chave] || e.titulo).toLowerCase() + ')?';
+      return botao('Excluir', async function () {
+        if (auto) { await autosalvar.salvar(); rascunho = null; }
+        var atual = auto ? autosalvar.atual() : registro;
+        excluir(atual, pergunta, chave === 'pacientes' ? function () { (estado.voltarLista || inicio)(); } : (chave === 'avaliacoes' ? ficha : depois));
+      }, 'perigo');
+    }
     form.onsubmit = async function (ev) {
       ev.preventDefault();
       if (auto) return concluirAuto();
@@ -833,7 +894,7 @@
 
   function historico(p, corpo) {
     var itens = [];
-    estado.registros.forEach(function (r) { if (r.paciente_id === p.id && NO_HISTORICO[r.entidade]) itens.push(r); });
+    estado.registros.forEach(function (r) { if (r.paciente_id === p.id && NO_HISTORICO[r.entidade] && ativo(r)) itens.push(r); });
     itens.sort(maisRecentes);
     corpo.append(el('h3', { className: 'module-title', textContent: 'Histórico de atendimento' }));
     if (!itens.length) corpo.append(el('p', { className: 'vazio', textContent: 'Nenhum atendimento ainda.' }));
@@ -842,7 +903,7 @@
 
   function ficha() {
     var p = estado.registros.get(estado.ficha);
-    if (!p) return (estado.voltarLista || inicio)();
+    if (!ativo(p)) return (estado.voltarLista || inicio)();
     if (!ABAS[estado.aba]) estado.aba = 'dados';
     estado.voltarDetalhe = ficha;
     var abas = el('div', { className: 'abas' }, Object.keys(ABAS).map(function (k) {
@@ -877,6 +938,9 @@
     mostrarCampos('avaliacoes', av, corpo);
     corpo.append(el('h3', { className: 'module-title', textContent: 'Fotos' }));
     blocoFotos(av, corpo);
+    corpo.append(el('div', { className: 'linha zona-excluir' }, [botao('Excluir avaliação', function () {
+      excluir(av, 'Excluir esta avaliação' + (fotosDa(av).length ? ' e as fotos dela' : '') + '?', estado.voltarDetalhe || ficha);
+    }, 'perigo')]));
     mostrar((av.tipo || 'Avaliação') + ' — ' + dataBR(av.data), [corpo], estado.voltarDetalhe || ficha, 'avaliacao', nomeDe(av.paciente_id),
       [botao(emAberto(av) ? 'Continuar avaliação' : 'Editar avaliação', function () { formulario('avaliacoes', av, function () { verAvaliacao(av); }); }, 'principal')]);
   }
@@ -956,10 +1020,9 @@
 
   async function verFoto(r) {
     var area = el('div', { className: 'foto-cheia' }, [el('p', { className: 'vazio', textContent: 'Carregando...' })]);
-    mostrar(rotuloFoto(r), [area], function () {
-      var av = estado.registros.get(r.avaliacao_id);
-      if (av) verAvaliacao(av); else ficha();
-    }, 'foto');
+    function voltarFoto() { var av = estado.registros.get(r.avaliacao_id); if (ativo(av)) verAvaliacao(av); else ficha(); }
+    mostrar(rotuloFoto(r), [area], voltarFoto, 'foto', nomeDe(r.paciente_id),
+      [botao('Excluir foto', function () { excluir(r, 'Excluir esta foto?', voltarFoto); }, 'perigo')]);
     var b = null;
     try { b = await fotoCheia(r); } catch (e) { /* bloqueado no meio */ }
     if (estado.tela !== 'foto') return;
@@ -1063,7 +1126,9 @@
     mostrar('Modelo de termo', [
       el('label', { textContent: 'Título', htmlFor: 'm_tit' }), titulo,
       el('label', { textContent: 'Texto', htmlFor: 'm_txt' }), texto,
-      el('div', { className: 'linha' }, [salvar])
+      el('div', { className: 'linha' }, [salvar, m.id ? botao('Excluir modelo', function () {
+        excluir(m, 'Excluir o modelo "' + m.titulo + '"? Termos já assinados não mudam.', moduloTermos);
+      }, 'perigo') : null])
     ], moduloTermos, 'formulario', 'Termos');
   }
 

@@ -33,6 +33,9 @@ web/ (o app):
   tela, em segundo plano e antes de bloquear; campo oculto situacao = Em aberto / Concluída ("Concluir avaliação").
   Avaliação em aberto: aviso na ficha, linha na Visão geral, filtro "Só em aberto". Fila de envio guarda só a
   versão mais recente de cada registro (cofre.gravar apaga entradas antigas do mesmo id).
+  Excluir (09/12/2026): marca excluido_em (coluna em todas as abas; a linha continua na planilha). ativo() esconde
+  o registro e tudo de paciente excluída; menu Lixeira restaura. Termos assinados não podem ser excluídos.
+  Avaliação em aberto tem "Descartar"; demais telas têm "Excluir" (avaliação, foto, plano, paciente, modelo).
   Visual (09/12/2026): fiel ao modelo HTML da dona (paleta oliva/dourado/creme, Georgia + Arial, menu lateral
   que vira coluna de ícones em telas < 700px, cabeçalho com título/subtítulo/perfil, cartões e selos do modelo).
   Menu = módulos: Visão geral, Pacientes, Avaliações, Planos de tratamento, Termos (+ Bloquear).
@@ -116,5 +119,5 @@ Para simular um 2º aparelho no teste, use http://127.0.0.1:8123 (outra origem =
    e horários de trabalho.
 
 Pendências antigas: campos reais da ficha de avaliação; termos reais (revisados por quem responde por eles);
-ligar a automação existente da ficha; PDF do plano e do relatório; excluir/inativar e histórico de alterações;
+ligar a automação existente da ficha; PDF do plano e do relatório; histórico de alterações;
 comparação antes/depois; trocar o PIN.

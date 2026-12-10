@@ -229,3 +229,6 @@ input::placeholder { color: #b9b7ad; }
 .salvo-status { color: var(--muted); }
 .alerta-aberto { margin-bottom: 16px; }
 .alerta-aberto .appointment { border: 1px solid var(--gold-light); background: #fbf8f1; border-radius: 10px; padding-left: 14px; padding-right: 14px; }
+
+.zona-excluir { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); }
+.form-footer .actions .btn.perigo { margin-right: auto; }

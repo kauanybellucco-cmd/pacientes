@@ -49,7 +49,7 @@ function enviar_(registros) {
       var col = {}; cab.forEach(function (c, i) { col[c] = i; });
       var linhaDoId = {};
       for (var i = 1; i < valores.length; i++) if (valores[i][col.id]) linhaDoId[valores[i][col.id]] = i;
-      var gravaveis = ['id'].concat(t.comPaciente ? ['paciente_id'] : []).concat(t.campos).concat(['criado_em', 'atualizado_em']);
+      var gravaveis = ['id'].concat(t.comPaciente ? ['paciente_id'] : []).concat(t.campos).concat(['criado_em', 'atualizado_em', 'excluido_em']);
 
       porTabela[chave].forEach(function (r) {
         var idx = linhaDoId[r.id], linha;
