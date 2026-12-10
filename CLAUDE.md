@@ -36,6 +36,8 @@ web/ (o app):
   Excluir (09/12/2026): marca excluido_em (coluna em todas as abas; a linha continua na planilha). ativo() esconde
   o registro e tudo de paciente excluída; menu Lixeira restaura. Termos assinados não podem ser excluídos.
   Avaliação em aberto tem "Descartar"; demais telas têm "Excluir" (avaliação, foto, plano, paciente, modelo).
+  Retorno (tipo "retorno" em config.js): data digitada, atalhos 15/30/60/90 dias ou nº de dias (contados da data da
+  avaliação) e "Sem retorno" (campo oculto sem_retorno = "sim").
   Visual (09/12/2026): fiel ao modelo HTML da dona (paleta oliva/dourado/creme, Georgia + Arial, menu lateral
   que vira coluna de ícones em telas < 700px, cabeçalho com título/subtítulo/perfil, cartões e selos do modelo).
   Menu = módulos: Visão geral, Pacientes, Avaliações, Planos de tratamento, Termos (+ Bloquear).

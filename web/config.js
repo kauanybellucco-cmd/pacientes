@@ -12,7 +12,7 @@ var SECOES = {
   'Dados pessoais': { icone: '♙', texto: 'Identificação da paciente' },
   'Contato': { icone: '✆', texto: 'Telefone e e-mail' },
   'Endereço': { icone: '⌖', texto: 'Comece pelo CEP: o resto se preenche sozinho' },
-  'Atendimento': { icone: '▦', texto: 'Tipo e data (a data já vem com o dia de hoje)' },
+  'Atendimento': { icone: '▦', texto: 'Tipo, data e retorno (a data já vem com o dia de hoje)' },
   'Anotações': { icone: '✎', texto: 'Observações do atendimento' },
   'Acompanhamento': { icone: '▤', texto: 'Situação e sessões' },
   'Proposta': { icone: '✎', texto: 'O que será apresentado à paciente' }
@@ -51,9 +51,11 @@ var ENTIDADES = {
   avaliacoes: {
     aba: 'Avaliacoes', titulo: 'Avaliação', autosalvar: true,
     campos: [
-      { id: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: ['Consulta', 'Reavaliação', 'Outros'], secao: 'Atendimento', largura: 4 },
-      { id: 'data', rotulo: 'Data', tipo: 'date', obrigatorio: true, largura: 1 },
-      { id: 'retorno', rotulo: 'Data de retorno', tipo: 'date', largura: 1, dica: 'Aparece em Próximos retornos' },
+      { id: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: ['Consulta', 'Reavaliação', 'Outros'], secao: 'Atendimento', largura: 2 },
+      { id: 'data', rotulo: 'Data', tipo: 'date', obrigatorio: true, largura: 2 },
+      // retorno: data digitada, atalho em dias (contados da data da avaliação) ou "Sem retorno" (campo oculto sem_retorno).
+      { id: 'retorno', rotulo: 'Retorno', tipo: 'retorno', largura: 4 },
+      { id: 'sem_retorno', rotulo: 'Sem retorno', tipo: 'text', oculto: true },
       { id: 'anotacoes', rotulo: 'Anotações', tipo: 'textarea', secao: 'Anotações' },
       // Situação: 'Em aberto' enquanto ela registra (salvamento automático); 'Concluída' ao concluir. Não aparece no formulário.
       { id: 'situacao', rotulo: 'Situação', tipo: 'text', oculto: true }

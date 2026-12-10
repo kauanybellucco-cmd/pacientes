@@ -1,6 +1,6 @@
 /* Guarda o app no aparelho para abrir rápido e sem internet.
    Ao mudar qualquer arquivo do app, aumente VERSAO: é assim que os aparelhos recebem a atualização. */
-var VERSAO = 'pacientes-v20';
+var VERSAO = 'pacientes-v21';
 var ARQUIVOS = [
   './', './index.html', './estilos.css', './config.js', './cofre.js', './sincronia.js', './app.js',
   './manifest.webmanifest', './icone.svg', './icone-192.png', './icone-512.png'

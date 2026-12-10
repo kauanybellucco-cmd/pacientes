@@ -232,3 +232,15 @@ input::placeholder { color: #b9b7ad; }
 
 .zona-excluir { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); }
 .form-footer .actions .btn.perigo { margin-right: auto; }
+
+/* Campo de retorno: data + atalhos discretos */
+.retorno-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.retorno-linha > input[type="date"] { width: 200px; }
+.retorno-atalhos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { border: 1px solid var(--border); background: #fff; color: var(--olive); border-radius: 999px; padding: 6px 12px; font-size: 12px; line-height: 1.2; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; }
+.chip:hover { border-color: var(--gold); }
+.chip.ativo { background: var(--olive); border-color: var(--olive); color: #fff; }
+.chip-outro { cursor: default; padding: 3px 10px 3px 4px; }
+.field .chip-outro input.chip-dias { width: 46px; min-height: 26px; padding: 2px 6px; border-radius: 999px; font-size: 16px; text-align: center; background: var(--cream); }
+input[type="date"]:disabled { opacity: .45; }
+@media(max-width:560px){ .retorno-linha > input[type="date"] { width: 100%; } }

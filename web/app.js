@@ -684,6 +684,44 @@
     return { salvar: salvar, coletar: coletar, atual: function () { return atual; } };
   }
 
+  // Retorno: data + atalhos discretos (15/30/60/90 dias, outro nº de dias, sem retorno). Os dias contam da data da avaliação.
+  function somarDias(base, dias) { var d = new Date(base + 'T12:00:00'); d.setDate(d.getDate() + dias); return d.toLocaleDateString('en-CA'); }
+  function diasEntre(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000); }
+  function campoRetorno(c, registro, entradas) {
+    var data = el('input', { type: 'date', id: 'c_' + c.id, value: registro[c.id] || '' });
+    var sem = el('input', { type: 'hidden', value: registro.sem_retorno || '' });
+    entradas[c.id] = data; entradas.sem_retorno = sem;
+    var info = el('div', { className: 'hint' });
+    var dias = el('input', { type: 'text', inputMode: 'numeric', placeholder: 'nº', maxLength: 3, className: 'chip-dias', 'aria-label': 'Número de dias' });
+    function base() { return (entradas.data && entradas.data.value) || hoje(); }
+    function avisar_() { data.dispatchEvent(new Event('input', { bubbles: true })); }
+    function atualizar() {
+      var semR = sem.value === 'sim';
+      data.disabled = semR;
+      chips.forEach(function (b) { b.classList.toggle('ativo', b.dataset.dias ? !semR && data.value === somarDias(base(), +b.dataset.dias) : (b === bSem && semR)); });
+      if (semR) info.textContent = 'Sem retorno previsto.';
+      else if (data.value) { var n = diasEntre(base(), data.value); info.textContent = n > 0 ? 'Em ' + n + (n === 1 ? ' dia' : ' dias') + ' • aparece em Próximos retornos' : (n === 0 ? 'No mesmo dia' : 'Data antes da avaliação: confira'); }
+      else info.textContent = 'Escolha a data, os dias ou "Sem retorno".';
+    }
+    function porDias(n) { sem.value = ''; data.value = somarDias(base(), n); atualizar(); avisar_(); }
+    var chips = [15, 30, 60, 90].map(function (n) {
+      var b = el('button', { type: 'button', className: 'chip', textContent: n + ' dias', onclick: function () { dias.value = ''; porDias(n); } });
+      b.dataset.dias = n; return b;
+    });
+    var bSem = el('button', { type: 'button', className: 'chip', textContent: 'Sem retorno', onclick: function () {
+      sem.value = sem.value === 'sim' ? '' : 'sim'; if (sem.value) { data.value = ''; dias.value = ''; } atualizar(); avisar_();
+    } });
+    chips.push(bSem);
+    dias.addEventListener('input', function () { dias.value = dias.value.replace(/\D/g, ''); if (+dias.value > 0) porDias(+dias.value); });
+    data.addEventListener('input', function (ev) { if (ev.isTrusted) { sem.value = ''; dias.value = ''; } atualizar(); });
+    if (entradas.data) entradas.data.addEventListener('change', function () { atualizar(); });
+    atualizar();
+    return field(c, [el('label', { textContent: c.rotulo, htmlFor: data.id }),
+      el('div', { className: 'retorno-linha' }, [data, el('div', { className: 'retorno-atalhos' },
+        chips.slice(0, 4).concat([el('span', { className: 'chip chip-outro' }, [dias, el('span', { textContent: 'dias' })]), bSem]))]),
+      info]);
+  }
+
   function formulario(chave, registro, aoVoltar) {
     var e = ENTIDADES[chave];
     var entradas = {};
@@ -693,6 +731,7 @@
     var temObrigatorio = e.campos.some(function (c) { return c.obrigatorio; });
     grupos.forEach(function (g) {
       blocos.push(blocoSecao(g, g.campos.map(function (c) {
+        if (c.tipo === 'retorno') return campoRetorno(c, registro, entradas);
         var campo;
         if (c.tipo === 'textarea') campo = el('textarea');
         else if (c.tipo === 'select') campo = el('select', {}, c.opcoes.map(function (o) { return el('option', { textContent: o, value: o }); }));
@@ -850,6 +889,7 @@
     secoesDe(chave).forEach(function (g) {
       alvo.append(blocoSecao(g, g.campos.map(function (c) {
         var v = c.tipo === 'date' ? dataBR(r[c.id]) : r[c.id];
+        if (c.tipo === 'retorno') v = r.sem_retorno === 'sim' ? 'Sem retorno' : (r[c.id] ? dataBR(r[c.id]) + (r.data ? ' (em ' + diasEntre(r.data, r[c.id]) + ' dias)' : '') : '');
         return field(c, [el('label', { textContent: c.rotulo }), el('div', { className: 'valor' + (v ? '' : ' vazio-campo'), textContent: v || '—' })]);
       })));
     });
