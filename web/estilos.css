@@ -370,3 +370,5 @@ input[type="date"]:disabled { opacity: .45; }
   .rel-conclusao p { text-align: justify; margin: 0 0 4pt; font-size: 10pt; }
   .rel-rodape { margin-top: 16pt; padding-top: 4pt; border-top: 0.5pt solid #e6e2d6; font-size: 7.5pt; color: #99998f; }
 }
+.x-novo { background: #faf8f2; border: 1px solid #e6e2d6; border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.x-novo[hidden] { display: none; }

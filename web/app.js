@@ -955,6 +955,7 @@
   }
 
   // Tela de conferência: o que foi lido no laudo, ao lado do marcador escolhido e do resultado.
+  var NOVO = '__novo';
   function conferirLeitura(p, dados) {
     var marcadores = lista('referencias').sort(porOrdem);
     var sexo = sexoDe(p);
@@ -975,7 +976,8 @@
       g.linhas = [];
     });
     function opcoes(sel) {
-      var s = el('select', {}, [el('option', { value: '', textContent: '— não usar —' })]);
+      var s = el('select', {}, [el('option', { value: '', textContent: '— não usar —' }),
+        el('option', { value: NOVO, textContent: '+ Exame que não está na tabela (cadastrar)' })]);
       var grupo = null, og = null;
       marcadores.forEach(function (m) {
         if (m.grupo !== grupo) { grupo = m.grupo; og = el('optgroup', { label: grupo || 'Sem grupo' }); s.append(og); }
@@ -983,15 +985,44 @@
       });
       return s;
     }
+    // Exame fora da tabela: cadastro rápido ali mesmo (vira marcador da tabela, já conferido, ao gerar o comparativo).
+    function formNovo(r, aoMudar) {
+      var gruposTabela = Array.from(new Set(marcadores.map(function (m) { return m.grupo; }).filter(Boolean)));
+      var lista = 'x_grupos_' + Math.random().toString(36).slice(2);
+      var f = {
+        nome: el('input', { type: 'text', value: r.nome }),
+        grupo: el('input', { type: 'text', value: 'Outros exames' }),
+        unidade: el('input', { type: 'text', value: r.unidade || '' }),
+        referencia: el('input', { type: 'text', placeholder: 'ex.: 70 a 110   ou   <5   ou   H: 13-17 | M: 12-15,5' }),
+        ideal: el('input', { type: 'text', placeholder: 'ex.: 75 a 90 (opcional)' })
+      };
+      f.grupo.setAttribute('list', lista);
+      Object.keys(f).forEach(function (k) { f[k].oninput = aoMudar; });
+      var campo = function (rot, x, inteiro) { return el('div', { className: 'field' + (inteiro ? ' full' : '') }, [el('label', { textContent: rot }), x]); };
+      f.caixa = el('div', { className: 'x-novo' }, [
+        el('p', { className: 'ajuda', textContent: 'Preencha a referência e o ideal deste exame. Ele entra no relatório e fica salvo na sua tabela (já conferido).' }),
+        el('div', { className: 'fields' }, [campo('Nome do exame', f.nome), campo('Grupo', f.grupo), campo('Referência', f.referencia, true),
+          campo('Ideal', f.ideal, true), campo('Unidade', f.unidade)]),
+        el('datalist', { id: lista }, gruposTabela.map(function (x) { return el('option', { value: x }); }))]);
+      f.marcador = function () {
+        return { marcador: f.nome.value.trim(), grupo: f.grupo.value.trim() || 'Outros exames', unidade: f.unidade.value.trim(),
+          referencia: Faixas.linhas(f.referencia.value).join('\n'), ideal: Faixas.linhas(f.ideal.value).join('\n') };
+      };
+      return f;
+    }
     function linha(r, g) {
       var sel = opcoes(r.marcador), valor = el('input', { type: 'text', inputMode: 'decimal', value: numBR(r.valor), className: 'x-valor' });
+      var novo = formNovo(r, function () { atualizar(); });
       var lembrar = el('input', { type: 'checkbox' }), rotLembrar = el('label', { className: 'x-lembrar' }, [lembrar, document.createTextNode(' Lembrar que "' + r.nome + '" é este marcador')]);
       var saida = el('div', { className: 'x-saida' });
-      var item = { r: r, sel: sel, valor: valor, lembrar: lembrar };
+      var item = { r: r, sel: sel, valor: valor, lembrar: lembrar, novo: novo };
       function atualizar() {
-        var m = marcadores.find(function (x) { return x.id === sel.value; });
+        var ehNovo = sel.value === NOVO;
+        novo.caixa.hidden = !ehNovo;
+        var m = ehNovo ? novo.marcador() : marcadores.find(function (x) { return x.id === sel.value; });
+        if (ehNovo && !m.referencia && !m.ideal) m = null;
         var v = lerNumero(valor.value);
-        rotLembrar.hidden = !m || (r.marcador && r.marcador.id === m.id);
+        rotLembrar.hidden = ehNovo || !m || (r.marcador && r.marcador.id === m.id);
         if (!rotLembrar.hidden && !item.mexeu) lembrar.checked = true;
         var nos = [];
         if (m && !isNaN(v)) nos.push(resultadoRef(m, v, sexo));
@@ -1010,7 +1041,7 @@
       return el('div', { className: 'x-linha' }, [
         el('div', { className: 'x-laudo' }, [el('small', { textContent: 'No laudo' }), el('strong', { textContent: r.nome }),
           el('span', { textContent: ' ' + r.texto + (r.unidade ? ' ' + r.unidade : '') })]),
-        el('div', { className: 'x-campos' }, [sel, valor]), rotLembrar, saida]);
+        el('div', { className: 'x-campos' }, [sel, valor]), novo.caixa, rotLembrar, saida]);
     }
     // Seção de uma leitura: data da coleta e laboratório (editáveis), reconhecidos e linhas não reconhecidas.
     function secaoLeitura(g, n) {
@@ -1025,7 +1056,7 @@
           el('div', { className: 'field' }, [el('label', { textContent: 'Laboratório', htmlFor: g.lab.id }), g.lab])]),
         el('h4', { textContent: 'Reconhecidos (' + reconhecidos.length + ')' })
       ].concat(reconhecidos.map(function (r) { return linha(r, g); })).concat([
-        outros.length ? el('details', { className: 'x-outros' }, [el('summary', { textContent: 'Linhas não reconhecidas (' + outros.length + '): toque para ver e ensinar' })]
+        outros.length ? el('details', { className: 'x-outros' }, [el('summary', { textContent: 'Linhas não reconhecidas (' + outros.length + '): toque para ver, ensinar ou cadastrar na tabela' })]
           .concat(outros.map(function (r) { return linha(r, g); }))) : null]));
     }
     var sexoChips = el('div', { className: 'retorno-atalhos' });
@@ -1045,6 +1076,31 @@
     ].concat(leituras.map(secaoLeitura)));
     var gerar = botao(leituras.length > 1 ? 'Gerar ' + leituras.length + ' comparativos' : 'Gerar comparativo', async function () {
       if (!sexo) return avisar('Escolha o sexo da paciente (as faixas mudam para homem e mulher).');
+      // Exames novos: valida e cadastra na tabela (um marcador por nome, mesmo que apareça em mais de uma data).
+      var novosItens = linhas.filter(function (i) { return i.sel.value === NOVO; });
+      for (var ni = 0; ni < novosItens.length; ni++) {
+        var dn = novosItens[ni].novo.marcador();
+        if (!dn.marcador) return avisar('Dê um nome ao exame novo "' + novosItens[ni].r.nome + '".');
+        if (!dn.referencia && !dn.ideal) return avisar('Preencha a referência ou o ideal de "' + dn.marcador + '".');
+        var erroFaixa = Faixas.checar(dn, marcadores).filter(function (x) { return x.nivel === 'erro'; })[0];
+        if (erroFaixa) return avisar('"' + dn.marcador + '": ' + erroFaixa.texto);
+      }
+      var criados = new Map(), agoraNovo = new Date().toISOString();
+      var maiorOrdem = lista('referencias').reduce(function (mx, x) { return Math.max(mx, parseFloat(x.ordem) || 0); }, 0);
+      for (var nj = 0; nj < novosItens.length; nj++) {
+        var it = novosItens[nj], dados_ = it.novo.marcador(), chave = Laudo.norm(dados_.grupo + '|' + dados_.marcador);
+        var reg = criados.get(chave) || lista('referencias').find(function (x) { return Laudo.norm(x.grupo + '|' + x.marcador) === chave; });
+        if (!reg) {
+          reg = Object.assign({ id: crypto.randomUUID(), entidade: 'referencias', texto_abaixo: '', texto_ideal: '', texto_acima: '', nota: 'Cadastrado a partir de um laudo.',
+            apelidos: Laudo.norm(it.r.nome) !== Laudo.norm(dados_.marcador) ? it.r.nome : '', ordem: String(++maiorOrdem),
+            conferido_em: agoraNovo, criado_em: agoraNovo, atualizado_em: agoraNovo }, dados_);
+          if (!await salvarRegistro(reg)) return;
+          marcadores.push(reg);
+        }
+        criados.set(chave, reg);
+        it.sel.append(el('option', { value: reg.id, textContent: reg.marcador }));
+        it.sel.value = reg.id;
+      }
       var aprender = new Map(), total = 0;
       leituras.forEach(function (g) {
         var usados = new Set();
