@@ -1188,18 +1188,19 @@
           estado.registros.get(r.marcador_id) && temObservacao(estado.registros.get(r.marcador_id), lista('referencias'))
             ? el('span', { className: 'nao-imprimir', title: 'Observação da verificação automática na tabela: explique nas considerações', textContent: ' *' }) : null]), el('span', { className: 'tom tom-' + a.tom, textContent: a.resumo })]),
         el('div', { className: 'cmp-valores' }, [
-          el('div', {}, [el('small', { textContent: 'Resultado' }), el('b', { textContent: numBR(r.valor) + (r.unidade || r.unidade_laudo ? ' ' + (r.unidade || r.unidade_laudo) : '') })]),
           el('div', {}, [el('small', { textContent: 'Sua referência' }), el('span', { textContent: Faixas.linhas(r.referencia).join(' / ') || '—' }), seloColuna(sRef)]),
           el('div', {}, [el('small', { textContent: 'Seu ideal' }), el('span', { textContent: Faixas.linhas(r.ideal).join(' / ') || '—' }), seloColuna(sIde)]),
+          el('div', {}, [el('small', { textContent: 'Resultado' }), el('b', { textContent: numBR(r.valor) + (r.unidade || r.unidade_laudo ? ' ' + (r.unidade || r.unidade_laudo) : '') })]),
           ant ? el('div', {}, [el('small', { textContent: 'Anterior (' + dataBR(ant.data) + ')' }), el('span', { textContent: numBR(ant.valor) + ' ' + seta })]) : null
         ]),
         t]));
     });
     var conclusao = el('textarea', { rows: 4, value: ex.conclusao || '', placeholder: 'Conclusão geral e orientações' });
+    var anotacoes = el('textarea', { rows: 3, value: ex.anotacoes || '', placeholder: 'Anotações da profissional (opcional: só aparecem no relatório se preenchidas)' });
     async function salvar() {
       var c = {};
       Object.keys(textos).forEach(function (k) { c[k] = textos[k].value; });
-      var n = Object.assign({}, estado.registros.get(ex.id) || ex, { consideracoes: JSON.stringify(c), conclusao: conclusao.value, atualizado_em: new Date().toISOString() });
+      var n = Object.assign({}, estado.registros.get(ex.id) || ex, { consideracoes: JSON.stringify(c), conclusao: conclusao.value, anotacoes: anotacoes.value, atualizado_em: new Date().toISOString() });
       if (await salvarRegistro(n)) { ex = n; avisar('Considerações salvas.'); return true; }
       return false;
     }
@@ -1232,7 +1233,7 @@
       try {
         await sincronizarAgora();  // a paciente precisa estar na nuvem para ter a pasta no Drive
         var rr = textoResumo(contaRef, false), ri = textoResumo(contaIde, true);
-        var dados = { data: dataBR(ex.data), dataIso: ex.data, laboratorio: ex.laboratorio || '', conclusao: conclusao.value,
+        var dados = { data: dataBR(ex.data), dataIso: ex.data, laboratorio: ex.laboratorio || '', conclusao: conclusao.value, anotacoes: anotacoes.value,
           resumo: [rr ? 'Referência: ' + rr : '', ri ? 'Ideal: ' + ri : ''].filter(Boolean).join(' • '),
           itens: itensRel.map(function (i) { var x = Object.assign({}, i, { consideracao: i.campo.value }); delete x.campo; return x; }) };
         var rel = await Sincronia.relatorioExame(ex.id, p.id, dados);
@@ -1289,15 +1290,15 @@
             el('h2', { textContent: grupoAtual || 'Outros' }),
             el('table', { className: 'rel-tabela' }, [
               el('colgroup', {}, [el('col', { className: 'c1' }), el('col', { className: 'c2' }), el('col', { className: 'c3' }), el('col', { className: 'c4' })]),
-              el('thead', {}, [el('tr', {}, ['Exame', 'Resultado', 'Referência', 'Ideal'].map(function (t) { return el('th', { textContent: t }); }))]),
+              el('thead', {}, [el('tr', {}, ['Exame', 'Referência', 'Ideal', 'Resultado'].map(function (t) { return el('th', { textContent: t }); }))]),
               tbody])]));
         }
         var cons = String(i.campo.value || '').trim();
         tbody.append(el('tr', { className: cons ? 'com-cons' : '' }, [
           el('td', { className: 'rel-nome', textContent: i.marcador }),
-          el('td', {}, [el('strong', { textContent: i.resultado }), i.anterior ? el('div', { className: 'rel-ant', textContent: 'Anterior: ' + i.anterior }) : null]),
           el('td', {}, [document.createTextNode(i.referencia + ' '), selo(i.situacaoReferencia)]),
-          el('td', {}, [document.createTextNode(i.ideal + ' '), selo(i.situacaoIdeal)])]));
+          el('td', {}, [document.createTextNode(i.ideal + ' '), selo(i.situacaoIdeal)]),
+          el('td', {}, [el('strong', { textContent: i.resultado }), i.anterior ? el('div', { className: 'rel-ant', textContent: 'Anterior: ' + i.anterior }) : null])]));
         if (cons) {
           var td = el('td', { className: 'rel-cons' }, [el('b', { textContent: 'Consideração: ' }), document.createTextNode(cons)]);
           td.colSpan = 4;
@@ -1307,6 +1308,9 @@
       var conc = String(conclusao.value || '').trim();
       if (conc) corpo.push(el('section', { className: 'rel-conclusao' }, [el('h2', { textContent: 'Conclusão' })]
         .concat(conc.split(/\n+/).map(function (l) { return el('p', { textContent: l }); }))));
+      var anot = String(anotacoes.value || '').trim();
+      if (anot) corpo.push(el('section', { className: 'rel-conclusao rel-anotacoes' }, [el('h2', { textContent: 'Anotações da profissional' })]
+        .concat(anot.split(/\n+/).map(function (l) { return el('p', { textContent: l }); }))));
       corpo.push(el('div', { className: 'rel-rodape', textContent: 'Kauany Bellucco • Comparativo gerado em ' + new Date().toLocaleDateString('pt-BR') }));
       var folha = el('div', { className: 'rel-a4' }, corpo);
       document.body.append(folha);
@@ -1316,7 +1320,8 @@
       window.print();
     }
     mostrar('Comparativo de exames', [cab, resumo].concat(nos).concat([
-      el('h3', { className: 'module-title', textContent: 'Conclusão' }), conclusao, laudosOriginais(ex), areaEnvio,
+      el('h3', { className: 'module-title', textContent: 'Conclusão' }), conclusao,
+      el('h3', { className: 'module-title', textContent: 'Anotações da profissional' }), anotacoes, laudosOriginais(ex), areaEnvio,
       el('div', { className: 'form-footer' }, [el('span', { className: 'ajuda', textContent: 'Valores da sua tabela no dia em que o laudo foi importado.' }),
         el('div', { className: 'actions' }, [
           botao('Excluir', function () { excluir(ex, 'Excluir este comparativo de exames?', ficha); }, 'perigo'),

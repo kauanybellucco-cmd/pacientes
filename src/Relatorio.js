@@ -70,7 +70,7 @@ function pdfDoRelatorio_(d, nomePaciente) {
     if (d.resumo) paragrafo(d.resumo, { cor: COR_.cinza, antes: 4, depois: 4 });
 
     // Grupos: tabela de 4 colunas (larguras fixas, iguais em todas as tabelas) + considerações justificadas.
-    var larguras = [util * 0.25, util * 0.17, util * 0.29, util * 0.29];
+    var larguras = [util * 0.24, util * 0.29, util * 0.29, util * 0.18];
     var grupos = [];
     d.itens.forEach(function (i) {
       if (!i || typeof i !== 'object') return;
@@ -80,7 +80,7 @@ function pdfDoRelatorio_(d, nomePaciente) {
     });
     grupos.forEach(function (g) {
       paragrafo(g.nome || 'Outros', { fonte: 'Georgia', tamanho: 13, cor: COR_.oliva, antes: 12, depois: 4 });
-      var linhas = [['Exame', 'Resultado', 'Referência', 'Ideal']].concat(g.itens.map(function () { return ['', '', '', '']; }));
+      var linhas = [['Exame', 'Referência', 'Ideal', 'Resultado']].concat(g.itens.map(function () { return ['', '', '', '']; }));
       var tabela = body.appendTable(linhas);
       tabela.setBorderColor(COR_.linha).setBorderWidth(0.5);
       larguras.forEach(function (w, c) { tabela.setColumnWidth(c, w); });
@@ -92,9 +92,9 @@ function pdfDoRelatorio_(d, nomePaciente) {
       g.itens.forEach(function (i, n) {
         var linha = tabela.getRow(n + 1);
         celula(linha.getCell(0), [{ t: i.marcador, negrito: true }]);
-        celula(linha.getCell(1), [{ t: i.resultado, negrito: true }].concat(i.anterior ? [{ t: 'Anterior: ' + i.anterior, pequeno: true, novaLinha: true }] : []));
-        celula(linha.getCell(2), [{ t: i.referencia }].concat(i.situacaoReferencia ? [{ selo: i.situacaoReferencia, novaLinha: true }] : []));
-        celula(linha.getCell(3), [{ t: i.ideal }].concat(i.situacaoIdeal ? [{ selo: i.situacaoIdeal, novaLinha: true }] : []));
+        celula(linha.getCell(1), [{ t: i.referencia }].concat(i.situacaoReferencia ? [{ selo: i.situacaoReferencia, novaLinha: true }] : []));
+        celula(linha.getCell(2), [{ t: i.ideal }].concat(i.situacaoIdeal ? [{ selo: i.situacaoIdeal, novaLinha: true }] : []));
+        celula(linha.getCell(3), [{ t: i.resultado, negrito: true }].concat(i.anterior ? [{ t: 'Anterior: ' + i.anterior, pequeno: true, novaLinha: true }] : []));
       });
       for (var r = 0; r < tabela.getNumRows(); r++) {
         for (var k = 0; k < 4; k++) {
@@ -116,6 +116,12 @@ function pdfDoRelatorio_(d, nomePaciente) {
     if (String(d.conclusao || '').trim()) {
       paragrafo('Conclusão', { fonte: 'Georgia', tamanho: 13, cor: COR_.oliva, antes: 14, depois: 4 });
       txt(d.conclusao).trim().split(/\n+/).forEach(function (l) {
+        paragrafo(l, { alinhamento: DocumentApp.HorizontalAlignment.JUSTIFY, depois: 4 });
+      });
+    }
+    if (String(d.anotacoes || '').trim()) {
+      paragrafo('Anotações da profissional', { fonte: 'Georgia', tamanho: 13, cor: COR_.oliva, antes: 14, depois: 4 });
+      txt(d.anotacoes).trim().split(/\n+/).forEach(function (l) {
         paragrafo(l, { alinhamento: DocumentApp.HorizontalAlignment.JUSTIFY, depois: 4 });
       });
     }

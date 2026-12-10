@@ -355,7 +355,7 @@ input[type="date"]:disabled { opacity: .45; }
   .rel-grupo { margin-top: 10pt; }
   .rel-grupo h2, .rel-conclusao h2 { font-family: Georgia, serif; font-weight: normal; font-size: 12.5pt; color: #4b5320; margin: 0 0 3pt; break-after: avoid; }
   .rel-tabela { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  .rel-tabela col.c1 { width: 24%; } .rel-tabela col.c2 { width: 18%; } .rel-tabela col.c3 { width: 29%; } .rel-tabela col.c4 { width: 29%; }
+  .rel-tabela col.c1 { width: 24%; } .rel-tabela col.c2 { width: 29%; } .rel-tabela col.c3 { width: 29%; } .rel-tabela col.c4 { width: 18%; }
   .rel-tabela th { text-align: left; font-weight: normal; font-size: 7.5pt; color: #77786c; text-transform: uppercase; letter-spacing: .5px;
     padding: 3pt 5pt; background: #f4f1e8; border-bottom: 0.6pt solid #d8d3c4; }
   .rel-tabela td { padding: 4pt 5pt; vertical-align: top; font-size: 9.5pt; border-bottom: 0.5pt solid #e6e2d6; }
