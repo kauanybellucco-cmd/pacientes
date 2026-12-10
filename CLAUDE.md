@@ -97,7 +97,9 @@ Para simular um 2º aparelho no teste, use http://127.0.0.1:8123 (outra origem =
 ## Pendências definidas pela dona (09/12/2026), nesta ordem de lista
 1. Modelo de avaliação: a dona vai enviar o roteiro (avaliação = caderno de anotações; tipo Consulta/Reavaliação/Outros).
    Na avaliação, mostrar material da paciente para conduzir o atendimento: questionários respondidos e imagens
-   (fotos de avaliações anteriores). Proposta: painel de consulta ao lado/abaixo, sem sair do formulário.
+   (fotos de avaliações anteriores). FEITO (09/12/2026): painel "Material da paciente" no formulário
+   da avaliação (lado a lado em telas >= 1100px; recolhível em cima no celular): questionários respondidos com
+   "Importar nesta avaliação" e a avaliação anterior.
 2. Questionários (módulo próprio) — FEITO o teste (09/12/2026): modelo "Questionário de teste" em QUESTIONARIOS
    (web/config.js); página pública web/q.html + q.js (link q.html#c=código, 32 hex; sw.js não intercepta q.*).
    Nuvem: src/Questionarios.js (ações públicas questionario/responderQuestionario, só com código; planilha guarda

@@ -805,11 +805,11 @@
       return r;
     }
     function mudou() { return Object.keys(entradas).some(function (k) { return entradas[k].value !== inicial[k]; }); }
-    function salvar(situacao) {
+    function salvar(situacao, forcar) {
       clearTimeout(t);
-      if (!sujo && !situacao) return fila;
+      if (!sujo && !situacao && !forcar) return fila;
       if (!atual.id) {
-        if (!mudou() && !situacao) return fila;
+        if (!mudou() && !situacao && !forcar) return fila;
         var agora = new Date().toISOString();
         atual.id = crypto.randomUUID(); atual.entidade = chave; atual.criado_em = agora; atual.situacao = 'Em aberto';
       }
@@ -877,6 +877,48 @@
       el('div', { className: 'retorno-linha' }, [data, el('div', { className: 'retorno-atalhos' },
         chips.slice(0, 4).concat([el('span', { className: 'chip chip-outro' }, [dias, el('span', { textContent: 'dias' })]), bSem]))]),
       info]);
+  }
+
+  // Material da paciente ao lado da avaliação (embaixo do título no celular): questionários respondidos,
+  // com "Importar nesta avaliação", e a avaliação anterior. Fica fora do <form>: não dispara o salvamento.
+  function painelMaterial(pid, auto, voltarAqui) {
+    var atualId = function () { return auto.atual().id; };
+    var qs = lista('questionarios', function (q) { return q.paciente_id === pid && q.respondido_em; }).sort(maisRecentes);
+    var anterior = lista('avaliacoes', function (a) { return a.paciente_id === pid && a.id !== atualId() && !emAberto(a); }).sort(maisRecentes)[0];
+    var itens = [];
+    qs.forEach(function (q, i) {
+      var acao = el('div', { className: 'painel-acao' });
+      function desenhar() {
+        var cur = estado.registros.get(q.id) || q;
+        var aqui = cur.avaliacao_id && cur.avaliacao_id === atualId();
+        var outra = cur.avaliacao_id && !aqui && ativo(estado.registros.get(cur.avaliacao_id));
+        acao.replaceChildren(aqui ? el('span', { className: 'status', textContent: '✓ Importado nesta avaliação' })
+          : botao(outra ? 'Trazer para esta avaliação' : 'Importar nesta avaliação', async function () {
+            await auto.salvar(null, true);
+            var n = Object.assign({}, estado.registros.get(q.id) || q, { avaliacao_id: atualId(), atualizado_em: new Date().toISOString() });
+            if (await salvarRegistro(n)) { avisar('Importado nesta avaliação.'); desenhar(); }
+          }, 'principal'));
+        if (outra) acao.append(el('p', { className: 'ajuda', textContent: 'Hoje está na avaliação de ' + dataBR(estado.registros.get(cur.avaliacao_id).data) + '.' }));
+      }
+      desenhar();
+      var d = el('details', { className: 'painel-item', open: i === 0 }, [
+        el('summary', { textContent: q.titulo + ' — ' + dataBR(q.data) }), acao]);
+      respostasQ(q, d, voltarAqui);
+      itens.push(d);
+    });
+    if (anterior) {
+      itens.push(el('details', { className: 'painel-item', open: !qs.length }, [
+        el('summary', { textContent: 'Avaliação anterior — ' + dataBR(anterior.data) + ' (' + (anterior.tipo || 'Avaliação') + ')' }),
+        el('div', { className: 'respostas-q' }, [
+          el('div', { className: 'field' }, [el('label', { textContent: 'Anotações' }), el('div', { className: 'valor texto-longo', textContent: anterior.anotacoes || '—' })]),
+          el('div', { className: 'field' }, [el('label', { textContent: 'Retorno' }), el('div', { className: 'valor', textContent: anterior.sem_retorno === 'sim' ? 'Sem retorno' : (dataBR(anterior.retorno) || '—') })])
+        ])]));
+    }
+    if (!itens.length) itens.push(el('p', { className: 'vazio', textContent: 'Nenhum questionário respondido nem avaliação anterior desta paciente.' }));
+    var largo = matchMedia('(min-width: 1100px)').matches;
+    return el('details', { className: 'painel-material', open: largo }, [
+      el('summary', { className: 'painel-titulo', textContent: 'Material da paciente' + (qs.length ? ' (' + qs.length + (qs.length === 1 ? ' questionário)' : ' questionários)') : '') }),
+      el('div', { className: 'painel-corpo' }, itens)]);
   }
 
   function formulario(chave, registro, aoVoltar) {
@@ -1013,7 +1055,11 @@
       : (registro.id ? 'Editar ' : 'Nova ') + e.titulo.toLowerCase().replace(/^plano/, 'plano');
     if (chave === 'planos') titulo = registro.id ? 'Editar plano de tratamento' : 'Novo plano de tratamento';
     var sub = registro.paciente_id ? nomeDe(registro.paciente_id) : (registro.id ? registro.nome : 'Cadastro');
-    mostrar(titulo, [form], aoVoltar, 'formulario', sub);
+    var painel = auto && chave === 'avaliacoes' && registro.paciente_id ? painelMaterial(registro.paciente_id, autosalvar, function () {
+      var a = autosalvar.atual();
+      formulario('avaliacoes', a.id ? (estado.registros.get(a.id) || a) : registro, aoVoltar);
+    }) : null;
+    mostrar(titulo, [painel ? el('div', { className: 'com-painel' }, [form, painel]) : form], aoVoltar, 'formulario', sub);
     if (auto) rascunho = { salvar: autosalvar.salvar };
     var primeiro = form.querySelector('input, select, textarea');
     if (primeiro && !registro.id && matchMedia('(pointer: fine)').matches) primeiro.focus();

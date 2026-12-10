@@ -268,3 +268,20 @@ input[type="date"]:disabled { opacity: .45; }
 .respostas-q { display: grid; gap: 14px; margin-bottom: 10px; }
 .respostas-q .field label { font-size: 12px; font-weight: 600; color: #66675c; margin-bottom: 4px; display: block; }
 .respostas-q .grade { margin-top: 4px; }
+
+/* Avaliação com o material da paciente ao lado */
+.com-painel { display: flex; flex-direction: column-reverse; gap: 18px; }
+.painel-material { border: 1px solid var(--border); border-radius: 12px; background: #fcfbf8; }
+.painel-titulo { cursor: pointer; padding: 14px 16px; font: 400 16px Georgia, serif; color: var(--olive-dark); }
+.painel-corpo { padding: 0 16px 14px; }
+.painel-item { border-top: 1px solid var(--border); padding: 10px 0; }
+.painel-item > summary { cursor: pointer; font-weight: 600; color: var(--olive); padding: 4px 0 8px; }
+.painel-acao { margin: 4px 0 12px; }
+.painel-acao .btn { min-height: 38px; padding: 8px 14px; font-size: 13px; }
+.texto-longo { white-space: pre-wrap; }
+@media(min-width:1100px){
+  .com-painel { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); align-items: start; gap: 24px; }
+  .painel-material { position: sticky; top: 104px; max-height: calc(100vh - 124px); overflow: auto; }
+  .painel-material > summary { list-style: none; cursor: default; pointer-events: none; }
+  .com-painel .fields { grid-template-columns: 1fr 1fr; }
+}
