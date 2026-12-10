@@ -1082,6 +1082,17 @@
     })));
   }
 
+  // Situação do valor em UMA coluna (sua referência ou seu ideal), separada da outra.
+  function situacaoColuna(x, ideal) {
+    if (!x || x.situacao === 'semFaixa') return null;
+    if (x.situacao === 'faltaSexo') return { texto: 'Informe o sexo', tom: 'neutro', chave: 'semSexo' };
+    if (x.situacao === 'rotulo') return { texto: x.rotulo.charAt(0).toUpperCase() + x.rotulo.slice(1), chave: 'rotulo',
+      tom: /baixo risco|risco baixo|negativ|rica|ideal|ótimo/i.test(x.rotulo) ? 'bom' : ideal ? 'atencao' : 'alerta' };
+    if (x.situacao === 'dentro') return { texto: ideal ? 'No ideal' : 'Dentro', tom: 'bom', chave: 'dentro' };
+    return { texto: x.situacao === 'abaixo' ? 'Abaixo' : 'Acima', tom: ideal ? 'atencao' : 'alerta', chave: x.situacao };
+  }
+  function seloColuna(s) { return s ? el('span', { className: 'tom tom-' + s.tom + ' selo-coluna', textContent: s.texto }) : null; }
+
   function resultadosDe(ex) { try { return JSON.parse(ex.resultados || '[]'); } catch (e) { return []; } }
   function consideracaoPadrao(m, a) {
     if (/^abaixo/i.test(a.resumo)) return m.texto_abaixo || '';
@@ -1105,12 +1116,15 @@
       }
       return null;
     }
-    var textos = {}, conta = { bom: 0, atencao: 0, alerta: 0, neutro: 0 };
+    var textos = {}, conta = { bom: 0, atencao: 0, alerta: 0, neutro: 0 }, contaRef = {}, contaIde = {};
     var nos = [], grupo = null;
     res.forEach(function (r) {
       var m = Object.assign({}, estado.registros.get(r.marcador_id) || {}, { referencia: r.referencia, ideal: r.ideal, unidade: r.unidade });
       var a = Faixas.avaliar(m, r.valor, ex.sexo);
       conta[a.tom]++;
+      var sRef = situacaoColuna(a.referencia, false), sIde = situacaoColuna(a.ideal, true);
+      if (sRef) contaRef[sRef.chave] = (contaRef[sRef.chave] || 0) + 1;
+      if (sIde) contaIde[sIde.chave] = (contaIde[sIde.chave] || 0) + 1;
       if (r.grupo !== grupo) { grupo = r.grupo; nos.push(el('h3', { className: 'module-title', textContent: grupo || 'Outros' })); }
       var ant = anteriorDe(r.marcador_id);
       var seta = ant ? (r.valor > ant.valor ? '↑' : r.valor < ant.valor ? '↓' : '=') : '';
@@ -1120,8 +1134,8 @@
         el('div', { className: 'cmp-topo' }, [el('strong', { textContent: r.marcador }), el('span', { className: 'tom tom-' + a.tom, textContent: a.resumo })]),
         el('div', { className: 'cmp-valores' }, [
           el('div', {}, [el('small', { textContent: 'Resultado' }), el('b', { textContent: numBR(r.valor) + (r.unidade || r.unidade_laudo ? ' ' + (r.unidade || r.unidade_laudo) : '') })]),
-          el('div', {}, [el('small', { textContent: 'Sua referência' }), el('span', { textContent: Faixas.linhas(r.referencia).join(' / ') || '—' })]),
-          el('div', {}, [el('small', { textContent: 'Seu ideal' }), el('span', { textContent: Faixas.linhas(r.ideal).join(' / ') || '—' })]),
+          el('div', {}, [el('small', { textContent: 'Sua referência' }), el('span', { textContent: Faixas.linhas(r.referencia).join(' / ') || '—' }), seloColuna(sRef)]),
+          el('div', {}, [el('small', { textContent: 'Seu ideal' }), el('span', { textContent: Faixas.linhas(r.ideal).join(' / ') || '—' }), seloColuna(sIde)]),
           ant ? el('div', {}, [el('small', { textContent: 'Anterior (' + dataBR(ant.data) + ')' }), el('span', { textContent: numBR(ant.valor) + ' ' + seta })]) : null
         ]),
         t]));
@@ -1134,10 +1148,18 @@
       if (await salvarRegistro(n)) { ex = n; avisar('Considerações salvas.'); return true; }
       return false;
     }
-    var resumo = el('div', { className: 'cmp-resumo' }, [
-      el('span', { className: 'tom tom-bom', textContent: conta.bom + ' no ideal' }),
-      el('span', { className: 'tom tom-atencao', textContent: conta.atencao + ' fora do ideal' }),
-      el('span', { className: 'tom tom-alerta', textContent: conta.alerta + ' fora da referência' })]);
+    // Resumo em duas linhas: como os resultados ficaram na sua referência e no seu ideal.
+    function linhaResumo(titulo, c, ideal) {
+      var partes = [
+        [c.dentro, ideal ? 'no ideal' : 'dentro', 'bom'],
+        [c.abaixo, 'abaixo', ideal ? 'atencao' : 'alerta'],
+        [c.acima, 'acima', ideal ? 'atencao' : 'alerta'],
+        [c.rotulo, 'por nível de risco', 'neutro'],
+        [c.semSexo, 'sem sexo informado', 'neutro']];
+      return el('div', { className: 'cmp-resumo' }, [el('strong', { className: 'cmp-resumo-titulo', textContent: titulo })].concat(
+        partes.filter(function (x) { return x[0]; }).map(function (x) { return el('span', { className: 'tom tom-' + x[2], textContent: x[0] + ' ' + x[1] }); })));
+    }
+    var resumo = el('div', {}, [linhaResumo('Sua referência', contaRef, false), linhaResumo('Seu ideal', contaIde, true)]);
     var cab = el('div', { className: 'cmp-cabecalho' }, [
       el('p', { textContent: 'Paciente: ' + (p.nome || '') }),
       el('p', { textContent: 'Exame de ' + dataBR(ex.data) + (ex.laboratorio ? ' • ' + ex.laboratorio : '') + ' • Faixas: ' + (ex.sexo === 'H' ? 'homem' : 'mulher') })]);

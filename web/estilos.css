@@ -331,3 +331,6 @@ input[type="date"]:disabled { opacity: .45; }
 }
 
 .cmp-laudos .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.selo-coluna { display: inline-block; margin-top: 4px; font-size: 12px; }
+.cmp-resumo-titulo { min-width: 120px; font-size: 14px; align-self: center; }
+.cmp-valores > div > span:not(.tom) { display: block; }

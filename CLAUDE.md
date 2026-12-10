@@ -114,6 +114,8 @@ PDF em imagem (digitalizado) não é lido. Testado com laudos dos dois formatos 
 PDF original (09/12/2026): entidade laudos (exame_id, nome, data; um registro por PDF), arquivo criptografado no aparelho e
 enviado à pasta da paciente no Drive (enviarArquivo aceita só %PDF; até 8 MB, maior fica só no aparelho). Comparativo
 mostra "Laudo original (PDF)" para abrir (baixa da nuvem se veio de outro aparelho); não sai na impressão.
+Comparativo considera as duas colunas (pedido da dona): selo próprio em "Sua referência" (Dentro/Abaixo/Acima) e em
+"Seu ideal" (No ideal/Abaixo/Acima), resumo em duas linhas; o selo geral do item continua.
 Falta: mostrar exames no painel da avaliação.
 ## Pendências definidas pela dona (09/12/2026), nesta ordem de lista
 1. Modelo de avaliação: a dona vai enviar o roteiro (avaliação = caderno de anotações; tipo Consulta/Reavaliação/Outros).
