@@ -756,29 +756,52 @@
       [botao('Importar tabela (CSV)', function () { arquivo.click(); }), botao('+ Novo marcador', function () { verMarcador({}); }, 'principal')]);
   }
 
-  // Planilha CSV com as colunas grupo; marcador; referencia; ideal; nota (unidade é opcional).
-  // Várias faixas na mesma célula: separe com " | ". Marcador que já existe (mesmo grupo e nome) fica como está.
+  // Planilha CSV com as colunas grupo; marcador; referencia; ideal; nota (unidade e conferido são opcionais).
+  // Várias faixas na mesma célula: separe com " | ". Marcador que já existe (mesmo grupo e nome) é ATUALIZADO com os
+  // valores do arquivo; suas considerações e os nomes ensinados (apelidos) ficam como estão.
+  // Coluna conferido = "sim": o marcador entra como conferido.
   async function importarReferencias(arquivo, todos) {
     var linhasCsv;
     try { linhasCsv = Faixas.lerCSV(await arquivo.text()); } catch (e) { return avisar('Não consegui ler o arquivo.'); }
     if (!linhasCsv.length || !('marcador' in linhasCsv[0])) return avisar('O arquivo precisa ter a coluna "marcador" na primeira linha.');
     var chave = function (g, m) { return semAcento(g) + '|' + semAcento(m).trim(); };
-    var existentes = new Set(todos.map(function (m) { return chave(m.grupo, m.marcador); }));
-    var novos = linhasCsv.filter(function (l) { return l.marcador && !existentes.has(chave(l.grupo, l.marcador)); });
-    var repetidos = linhasCsv.filter(function (l) { return l.marcador; }).length - novos.length;
-    if (!novos.length) return avisar('Nada novo para importar' + (repetidos ? ' (' + repetidos + ' marcadores já existiam).' : '.'));
-    if (!confirm('Importar ' + novos.length + ' marcadores?' + (repetidos ? '\n' + repetidos + ' já existiam e ficam como estão.' : '') +
-      '\n\nTodos entram como "A conferir".')) return;
+    var porChave = new Map(todos.map(function (m) { return [chave(m.grupo, m.marcador), m]; }));
+    var novos = [], mudados = [], iguais = 0, conferidos = 0;
+    linhasCsv.forEach(function (l) {
+      if (!l.marcador) return;
+      var dados = { grupo: l.grupo || '', marcador: l.marcador, referencia: Faixas.linhas(l.referencia).join('\n'),
+        ideal: Faixas.linhas(l.ideal).join('\n'), nota: l.nota || '' };
+      if ('unidade' in l) dados.unidade = l.unidade || '';
+      var conf = /^(sim|s|x|1|true|ok)$/i.test(String(l.conferido || '').trim());
+      if (conf) conferidos++;
+      var ex = porChave.get(chave(dados.grupo, dados.marcador));
+      if (!ex) return novos.push({ dados: dados, conf: conf });
+      var mudouValor = ['referencia', 'ideal', 'unidade'].some(function (k) { return k in dados && (ex[k] || '') !== dados[k]; });
+      var mudou = mudouValor || Object.keys(dados).some(function (k) { return (ex[k] || '') !== dados[k]; }) || (conf && !ex.conferido_em);
+      if (mudou) mudados.push({ ex: ex, dados: dados, conf: conf, mudouValor: mudouValor }); else iguais++;
+    });
+    if (!novos.length && !mudados.length) return avisar('Sua tabela já está igual ao arquivo (' + iguais + ' marcadores).');
+    var msg = [];
+    if (novos.length) msg.push('• ' + novos.length + ' marcadores novos');
+    if (mudados.length) msg.push('• ' + mudados.length + ' marcadores atualizados com os valores do arquivo (suas considerações e os nomes ensinados continuam)');
+    if (iguais) msg.push('• ' + iguais + ' já estavam iguais');
+    if (!confirm('Importar a tabela?\n\n' + msg.join('\n') + '\n\n' + (conferidos ? 'Os marcados como conferidos no arquivo entram como "Conferido".' : 'Os novos e os que mudarem de valor ficam "A conferir".'))) return;
     var base = todos.reduce(function (mx, m) { return Math.max(mx, parseFloat(m.ordem) || 0); }, 0);
+    var total = novos.length + mudados.length, feitos = 0;
     for (var i = 0; i < novos.length; i++) {
-      var l = novos[i], agora = new Date().toISOString();
-      var reg = { id: crypto.randomUUID(), entidade: 'referencias', grupo: l.grupo || '', marcador: l.marcador, unidade: l.unidade || '',
-        referencia: Faixas.linhas(l.referencia).join('\n'), ideal: Faixas.linhas(l.ideal).join('\n'), nota: l.nota || '',
-        texto_abaixo: '', texto_ideal: '', texto_acima: '', ordem: String(base + i + 1), criado_em: agora, atualizado_em: agora };
+      var agora = new Date().toISOString();
+      var reg = Object.assign({ id: crypto.randomUUID(), entidade: 'referencias', unidade: '', texto_abaixo: '', texto_ideal: '', texto_acima: '',
+        apelidos: '', ordem: String(base + i + 1), criado_em: agora }, novos[i].dados, { conferido_em: novos[i].conf ? agora : '', atualizado_em: agora });
       if (!await salvarRegistro(reg)) return;
-      if (i % 20 === 0) avisar('Importando... ' + (i + 1) + ' de ' + novos.length);
+      if (++feitos % 20 === 0) avisar('Importando... ' + feitos + ' de ' + total);
     }
-    avisar(novos.length + ' marcadores importados.');
+    for (var j = 0; j < mudados.length; j++) {
+      var x = mudados[j], quando = new Date().toISOString();
+      var conferido = x.conf ? (x.mudouValor ? quando : (x.ex.conferido_em || quando)) : (x.mudouValor ? '' : (x.ex.conferido_em || ''));
+      if (!await salvarRegistro(Object.assign({}, x.ex, x.dados, { conferido_em: conferido, atualizado_em: quando }))) return;
+      if (++feitos % 20 === 0) avisar('Importando... ' + feitos + ' de ' + total);
+    }
+    avisar('Tabela importada: ' + msg.join(' ').replace(/•/g, '').trim());
     moduloReferencias();
   }
 

@@ -98,7 +98,10 @@ Tabela de exames (09/12/2026): módulo "Tabela de exames" (entidade referencias,
 faixas por regras fixas, sem IA ("70 a 110", "<5", "2,5 ou +", "H: ...", "= rótulo", alternativas "ou" em outra unidade),
 avalia um valor (referência + ideal) e faz as checagens (linha não entendida, unidade diferente, ideal fora da referência,
 buraco entre faixas com nome, nome repetido). Situação: Precisa de ajuste / A conferir / Conferido (mudar valor volta a
-A conferir). Importa CSV (grupo;marcador;referencia;ideal;nota; várias faixas na célula com " | ").
+A conferir). Importa CSV (grupo;marcador;referencia;ideal;nota;conferido; várias faixas na célula com " | ");
+marcador que já existe é atualizado (considerações e apelidos ficam); conferido=sim entra conferido. A tabela da dona
+foi entregue pronta (09/12/2026): 4 ambíguos resolvidos (Albumina ≥4, Tiroglobulina <40, HOMA-beta e 1,25-D3 ideal
+virou observação, 25-OH D3 em ng/mL), decisões registradas na nota de cada marcador.
 A tabela da dona é material de curso com marca d'água de terceiros: NUNCA no repositório (fica em tabela-referencia-exames.csv,
 ignorado pelo git, e nos dados dela).
 Exames da paciente (09/12/2026): aba Exames na ficha → "Importar laudo (PDF)" (vários de uma vez). web/laudo.js lê o texto do
