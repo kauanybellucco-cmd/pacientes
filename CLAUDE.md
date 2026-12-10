@@ -111,7 +111,10 @@ padrão (laudo.js) e apelidos ensinados (campo apelidos do marcador: ao escolher
 Tela "Conferir leitura" (tudo editável) → registro exames (resultados em JSON com a faixa da tabela no dia) → comparativo
 com selo, coluna Anterior, considerações (padrão = texto_abaixo/ideal/acima do marcador), conclusão e Imprimir/salvar PDF.
 PDF em imagem (digitalizado) não é lido. Testado com laudos dos dois formatos da dona (sem expor dados) e laudos fictícios.
-Falta: guardar o PDF original no Drive; mostrar exames no painel da avaliação.
+PDF original (09/12/2026): entidade laudos (exame_id, nome, data; um registro por PDF), arquivo criptografado no aparelho e
+enviado à pasta da paciente no Drive (enviarArquivo aceita só %PDF; até 8 MB, maior fica só no aparelho). Comparativo
+mostra "Laudo original (PDF)" para abrir (baixa da nuvem se veio de outro aparelho); não sai na impressão.
+Falta: mostrar exames no painel da avaliação.
 ## Pendências definidas pela dona (09/12/2026), nesta ordem de lista
 1. Modelo de avaliação: a dona vai enviar o roteiro (avaliação = caderno de anotações; tipo Consulta/Reavaliação/Outros).
    Na avaliação, mostrar material da paciente para conduzir o atendimento: questionários respondidos e imagens

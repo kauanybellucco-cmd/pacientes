@@ -66,7 +66,9 @@ var EXTRAS = {
     'texto_acima', 'nota', 'ordem', 'conferido_em', 'apelidos'], comPaciente: false, servidor: [] },
   // Exames da paciente: resultados lidos do laudo (JSON, com a faixa da tabela no dia) e as considerações da profissional.
   exames: { aba: 'Exames', campos: ['data', 'laboratorio', 'arquivos', 'sexo', 'resultados', 'consideracoes', 'conclusao', 'avaliacao_id'],
-    comPaciente: true, servidor: [] }
+    comPaciente: true, servidor: [] },
+  // PDF original do laudo (um registro por arquivo), guardado na pasta da paciente no Drive.
+  laudos: { aba: 'Laudos', campos: ['exame_id', 'nome', 'data'], comPaciente: true, servidor: ['arquivo_id', 'link'] }
 };
 
 /** Descrição única de qualquer tabela sincronizada. */

@@ -943,7 +943,7 @@
       return avisar('Não consegui ler este PDF. Se for uma foto ou digitalização (imagem), o sistema não consegue ler sem IA.');
     }
     if (!resultados.length) return avisar('Não encontrei resultados com números neste PDF. Ele pode ser uma imagem (digitalização).');
-    conferirLeitura(p, { resultados: Laudo.reconhecer(resultados, lista('referencias')), laboratorio: laboratorio, arquivos: nomes.join(', ') });
+    conferirLeitura(p, { resultados: Laudo.reconhecer(resultados, lista('referencias')), laboratorio: laboratorio, arquivos: nomes.join(', '), pdfs: arquivos });
   }
 
   // Tela de conferência: o que foi lido no laudo, ao lado do marcador escolhido e do resultado.
@@ -1035,12 +1035,51 @@
       var ex = { id: crypto.randomUUID(), entidade: 'exames', paciente_id: p.id, data: data.value || hoje(), laboratorio: lab.value.trim(),
         arquivos: dados.arquivos, sexo: sexo, resultados: JSON.stringify(res), consideracoes: '{}', conclusao: '', criado_em: agora, atualizado_em: agora };
       if (!await salvarRegistro(ex)) { gerar.disabled = false; return; }
-      avisar(res.length + ' resultados no comparativo' + (aprender.size ? '; ' + aprender.size + ' nome(s) novo(s) aprendido(s).' : '.'));
+      // PDF original: guardado no aparelho (criptografado) e enviado à pasta da paciente no Drive.
+      var grandes = 0;
+      for (var f of dados.pdfs || []) {
+        var grande = f.size > MAX_PDF;
+        if (grande) grandes++;
+        var laudo = { id: crypto.randomUUID(), entidade: 'laudos', paciente_id: p.id, exame_id: ex.id, nome: f.name, data: ex.data, criado_em: agora, atualizado_em: agora };
+        await salvarRegistro(laudo, [{ id: laudo.id, blob: new Blob([await f.arrayBuffer()], { type: 'application/pdf' }), enviar: grande ? null : 'laudos' }]);
+      }
+      avisar(res.length + ' resultados no comparativo' + (aprender.size ? '; ' + aprender.size + ' nome(s) novo(s) aprendido(s).' : '.') +
+        (grandes ? ' ' + grandes + ' PDF(s) acima de 8 MB ficaram só neste aparelho.' : ''));
       estado.ficha = p.id;
       verExame(ex);
     }, 'principal');
     mostrar('Conferir leitura do laudo', [corpo, el('div', { className: 'form-footer' }, [el('span', { className: 'ajuda', textContent: dados.arquivos }),
       el('div', { className: 'actions' }, [botao('Cancelar', ficha), gerar])])], ficha, 'formulario', p.nome);
+  }
+
+  var MAX_PDF = 8 * 1024 * 1024;  // a nuvem aceita até 12 MB em base64 (≈ 9 MB de arquivo)
+
+  // PDF do laudo: do aparelho; se não estiver (importado em outro aparelho), baixa da nuvem e guarda.
+  async function pdfDoLaudo(l) {
+    var b = await Cofre.lerArquivo(l.id);
+    if (b) return b;
+    if (!l.arquivo_id) return null;
+    b = await Sincronia.baixarArquivo(l.id, 'laudos');
+    await Cofre.guardarArquivo(l.id, b);
+    return b;
+  }
+  function laudosOriginais(ex) {
+    var ls = lista('laudos', function (l) { return l.exame_id === ex.id; });
+    if (!ls.length) return null;
+    return el('div', { className: 'cmp-laudos nao-imprimir' }, [el('h3', { className: 'module-title', textContent: 'Laudo original (PDF)' })].concat(ls.map(function (l) {
+      var lugar = el('span');
+      var b = botao('Abrir ' + l.nome, async function () {
+        b.disabled = true; b.textContent = 'Abrindo...';
+        try {
+          var blob = await pdfDoLaudo(l);
+          if (!blob) throw new Error('O PDF ainda não chegou à nuvem; abra no aparelho em que foi importado.');
+          lugar.replaceChildren(el('a', { href: urlDe(blob), download: l.nome, target: '_blank', className: 'btn primary', textContent: 'Ver ' + l.nome }));
+          b.remove();
+        } catch (e) { avisar(e.message); b.disabled = false; b.textContent = 'Abrir ' + l.nome; }
+      });
+      return el('div', { className: 'linha' }, [b, lugar,
+        el('span', { className: 'ajuda', textContent: l.arquivo_id ? 'Guardado no Drive, na pasta da paciente.' : 'Aguardando envio para o Drive ⏳' })]);
+    })));
   }
 
   function resultadosDe(ex) { try { return JSON.parse(ex.resultados || '[]'); } catch (e) { return []; } }
@@ -1103,7 +1142,7 @@
       el('p', { textContent: 'Paciente: ' + (p.nome || '') }),
       el('p', { textContent: 'Exame de ' + dataBR(ex.data) + (ex.laboratorio ? ' • ' + ex.laboratorio : '') + ' • Faixas: ' + (ex.sexo === 'H' ? 'homem' : 'mulher') })]);
     mostrar('Comparativo de exames', [cab, resumo].concat(nos).concat([
-      el('h3', { className: 'module-title', textContent: 'Conclusão' }), conclusao,
+      el('h3', { className: 'module-title', textContent: 'Conclusão' }), conclusao, laudosOriginais(ex),
       el('div', { className: 'form-footer' }, [el('span', { className: 'ajuda', textContent: 'Valores da sua tabela no dia em que o laudo foi importado.' }),
         el('div', { className: 'actions' }, [
           botao('Excluir', function () { excluir(ex, 'Excluir este comparativo de exames?', ficha); }, 'perigo'),

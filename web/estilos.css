@@ -325,7 +325,9 @@ input[type="date"]:disabled { opacity: .45; }
 .cmp-valores { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; font-size: 14px; }
 .cmp-valores small { display: block; color: var(--muted); font-size: 11px; }
 @media print {
-  .sidebar, .header, #status, .footer, #aviso, .page-head .actions, .page-head .btn, .form-footer .actions, nav { display: none !important; }
+  .sidebar, .header, #status, .footer, #aviso, .nao-imprimir, .page-head .actions, .page-head .btn, .form-footer .actions, nav { display: none !important; }
   .layout, .main, .content { display: block !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
   #tela textarea { border: none !important; resize: none; padding: 0 !important; background: transparent !important; }
 }
+
+.cmp-laudos .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }

@@ -99,12 +99,13 @@ function receber_(desde) {
 
 /** Foto (JPEG) ou assinatura de termo (PNG, vira PDF). O registro precisa ter chegado antes pelo enviar. */
 function enviarArquivo_(p) {
-  if ((p.entidade !== 'fotos' && p.entidade !== 'termos') || !UUID_.test(String(p.id)) ||
+  if (['fotos', 'termos', 'laudos'].indexOf(p.entidade) < 0 || !UUID_.test(String(p.id)) ||
       typeof p.base64 !== 'string' || p.base64.length > MAX_ARQUIVO_B64_) throw erro_('Arquivo inválido.', 'pedido');
   var bytes = Utilities.base64Decode(p.base64);
   var jpeg = (bytes[0] & 255) === 0xFF && (bytes[1] & 255) === 0xD8;
   var png = (bytes[0] & 255) === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47;
-  if (p.entidade === 'fotos' ? !jpeg : !png) throw erro_('Tipo de arquivo inesperado.', 'pedido');
+  var pdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;  // %PDF
+  if (p.entidade === 'fotos' ? !jpeg : p.entidade === 'termos' ? !png : !pdf) throw erro_('Tipo de arquivo inesperado.', 'pedido');
 
   return comTrava_(function () {
     var t = tabela_(p.entidade);
@@ -120,6 +121,9 @@ function enviarArquivo_(p) {
     if (p.entidade === 'fotos') {
       arquivo = pasta.createFile(Utilities.newBlob(bytes, 'image/jpeg',
         reg.data + '_' + (reg.momento === 'depois' ? 'depois' : 'antes') + '_' + reg.id.slice(0, 8) + '.jpg'));
+    } else if (p.entidade === 'laudos') {
+      var nome = String(reg.nome || 'laudo').replace(/\.pdf$/i, '').replace(/[^\wÀ-ú .-]/g, '_').slice(0, 60);
+      arquivo = pasta.createFile(Utilities.newBlob(bytes, 'application/pdf', 'Laudo_' + reg.data + '_' + nome + '_' + reg.id.slice(0, 8) + '.pdf'));
     } else {
       arquivo = pasta.createFile(pdfDoTermo_(reg, pac, p.base64));
     }
@@ -129,7 +133,7 @@ function enviarArquivo_(p) {
 }
 
 function baixarArquivo_(p) {
-  var t = (p.entidade === 'fotos' || p.entidade === 'termos') ? tabela_(p.entidade) : null;
+  var t = ['fotos', 'termos', 'laudos'].indexOf(p.entidade) >= 0 ? tabela_(p.entidade) : null;
   if (!t || !UUID_.test(String(p.id))) throw erro_('Pedido inválido.', 'pedido');
   var reg = lerAba_(t.aba).filter(function (r) { return r.id === p.id; })[0];
   if (!reg || !reg.arquivo_id) throw erro_('Arquivo ainda não está na nuvem.', 'ordem');
