@@ -90,6 +90,7 @@
     { id: 'planos', icone: '▤', nome: 'Planos de tratamento', descricao: 'O que é apresentado à paciente depois da consulta', abrir: function () { moduloPlanos(); } },
     { id: 'termos', icone: '▥', nome: 'Termos', descricao: 'Modelos e documentos assinados', abrir: function () { moduloTermos(); } },
     { id: 'questionarios', icone: '☑', nome: 'Questionários', descricao: 'Envie para a paciente responder e veja as respostas', abrir: function () { moduloQuestionarios(); } },
+    { id: 'referencias', icone: '⚗', nome: 'Tabela de exames', descricao: 'Valores de referência e ideais, com conferência', abrir: function () { moduloReferencias(); } },
     { id: 'lixeira', icone: '♲', nome: 'Lixeira', descricao: 'Registros excluídos: restaure se foi engano', abrir: function () { moduloLixeira(); } }
   ];
   var menu = document.getElementById('menu');
@@ -522,7 +523,7 @@
   }
 
   // ---------- excluir e lixeira ----------
-  var NOME_ENTIDADE = { pacientes: 'Paciente', avaliacoes: 'Avaliação', planos: 'Plano de tratamento', fotos: 'Foto', modelos: 'Modelo de termo', questionarios: 'Questionário' };
+  var NOME_ENTIDADE = { pacientes: 'Paciente', avaliacoes: 'Avaliação', planos: 'Plano de tratamento', fotos: 'Foto', modelos: 'Modelo de termo', questionarios: 'Questionário', referencias: 'Marcador de exame' };
   async function excluir(reg, pergunta, depois) {
     if (!confirm(pergunta + '\n\nO registro vai para a Lixeira e pode ser restaurado.')) return false;
     var agora = new Date().toISOString();
@@ -536,6 +537,7 @@
     if (r.entidade === 'pacientes') return r.nome;
     if (r.entidade === 'modelos') return r.titulo;
     if (r.entidade === 'questionarios') return r.titulo + dono;
+    if (r.entidade === 'referencias') return r.marcador + (r.grupo ? ' (' + r.grupo + ')' : '');
     if (r.entidade === 'avaliacoes') return (r.tipo || 'Avaliação') + ' — ' + dataBR(r.data) + dono;
     return dataBR(r.data) + dono;
   }
@@ -703,6 +705,185 @@
     })];
     avs.forEach(function (av) { nos.push(linhaLista(dataBR(av.data) + ' • ' + (av.tipo || 'Avaliação'), String(av.anotacoes || '').slice(0, 100), emAberto(av) ? 'Em aberto' : 'Concluída', function () { ligar(av); }, emAberto(av))); });
     mostrar('Importar em qual avaliação?', nos, function () { verQuestionario(r); }, 'escolher', nomeDe(r.paciente_id));
+  }
+
+  // ---------- tabela de referência de exames ----------
+  // A leitura das faixas é feita por regras fixas (faixas.js), sem IA. Cada marcador tem situação:
+  // "Precisa de ajuste" (linha não entendida), "A conferir" (ainda não conferido pela profissional) ou "Conferido".
+  function porOrdem(a, b) { return (parseFloat(a.ordem) || 0) - (parseFloat(b.ordem) || 0) || String(a.marcador).localeCompare(String(b.marcador), 'pt-BR'); }
+  function situacaoRef(m, todos) {
+    if (Faixas.checar(m, todos).some(function (x) { return x.nivel === 'erro'; })) return 'Precisa de ajuste';
+    return m.conferido_em ? 'Conferido' : 'A conferir';
+  }
+  function resumoRef(m) {
+    var r = Faixas.linhas(m.referencia).join(' / '), i = Faixas.linhas(m.ideal).join(' / ');
+    return (r ? 'Ref.: ' + r : '') + (r && i ? '  •  ' : '') + (i ? 'Ideal: ' + i : '') || 'Sem valores';
+  }
+
+  function moduloReferencias() {
+    estado.modulo = 'referencias'; estado.voltarLista = moduloReferencias;
+    var f = estado.filtroRef || (estado.filtroRef = { situacao: '', busca: '' });
+    var todos = lista('referencias').sort(porOrdem);
+    var sit = new Map(todos.map(function (m) { return [m.id, situacaoRef(m, todos)]; }));
+    var conta = function (s) { return todos.filter(function (m) { return sit.get(m.id) === s; }).length; };
+    var opcoes = [['', 'Todos (' + todos.length + ')'], ['Precisa de ajuste', 'Precisa de ajuste (' + conta('Precisa de ajuste') + ')'],
+      ['A conferir', 'A conferir (' + conta('A conferir') + ')'], ['Conferido', 'Conferidos (' + conta('Conferido') + ')']];
+    var chips = el('div', { className: 'abas' }, opcoes.map(function (o) { return botao(o[1], function () { f.situacao = o[0]; desenhar(); }); }));
+    var busca = el('input', { type: 'search', placeholder: 'Buscar marcador (ex.: ferritina)', value: f.busca, oninput: function () { f.busca = busca.value; desenhar(); } });
+    var resultado = el('div');
+    function desenhar() {
+      [].forEach.call(chips.children, function (b, i) { b.setAttribute('aria-selected', String(opcoes[i][0] === f.situacao)); });
+      var q = semAcento(f.busca.trim());
+      var achados = todos.filter(function (m) { return (!f.situacao || sit.get(m.id) === f.situacao) && (!q || semAcento(m.marcador + ' ' + m.grupo).indexOf(q) >= 0); });
+      var nos = [], grupo = null;
+      achados.forEach(function (m) {
+        if (m.grupo !== grupo) { grupo = m.grupo; nos.push(el('h3', { className: 'module-title', textContent: grupo || 'Sem grupo' })); }
+        var s = sit.get(m.id);
+        nos.push(linhaLista(m.marcador, resumoRef(m), s, function () { verMarcador(m); }, s !== 'Conferido'));
+      });
+      if (!nos.length) nos.push(semRegistros(todos.length ? 'Nenhum marcador encontrado.' : 'Nenhum marcador cadastrado. Use "Importar tabela" ou "+ Novo marcador".'));
+      resultado.replaceChildren.apply(resultado, nos);
+    }
+    desenhar();
+    var arquivo = el('input', { type: 'file', accept: '.csv,text/csv', className: 'escondido' });
+    arquivo.onchange = function () { var a = arquivo.files[0]; arquivo.value = ''; if (a) importarReferencias(a, todos); };
+    mostrar('Tabela de referência de exames', [
+      el('p', { className: 'ajuda', textContent: 'O sistema lê cada faixa por regras fixas (sem IA) e mostra como entendeu. Confira cada marcador ' +
+        'e toque em "Marcar como conferido". Se mudar um valor depois, ele volta para "A conferir".' }),
+      el('div', { className: 'filtros' }, [chips, busca]), resultado, arquivo
+    ], null, 'modulo', 'Tabela de exames',
+      [botao('Importar tabela (CSV)', function () { arquivo.click(); }), botao('+ Novo marcador', function () { verMarcador({}); }, 'principal')]);
+  }
+
+  // Planilha CSV com as colunas grupo; marcador; referencia; ideal; nota (unidade é opcional).
+  // Várias faixas na mesma célula: separe com " | ". Marcador que já existe (mesmo grupo e nome) fica como está.
+  async function importarReferencias(arquivo, todos) {
+    var linhasCsv;
+    try { linhasCsv = Faixas.lerCSV(await arquivo.text()); } catch (e) { return avisar('Não consegui ler o arquivo.'); }
+    if (!linhasCsv.length || !('marcador' in linhasCsv[0])) return avisar('O arquivo precisa ter a coluna "marcador" na primeira linha.');
+    var chave = function (g, m) { return semAcento(g) + '|' + semAcento(m).trim(); };
+    var existentes = new Set(todos.map(function (m) { return chave(m.grupo, m.marcador); }));
+    var novos = linhasCsv.filter(function (l) { return l.marcador && !existentes.has(chave(l.grupo, l.marcador)); });
+    var repetidos = linhasCsv.filter(function (l) { return l.marcador; }).length - novos.length;
+    if (!novos.length) return avisar('Nada novo para importar' + (repetidos ? ' (' + repetidos + ' marcadores já existiam).' : '.'));
+    if (!confirm('Importar ' + novos.length + ' marcadores?' + (repetidos ? '\n' + repetidos + ' já existiam e ficam como estão.' : '') +
+      '\n\nTodos entram como "A conferir".')) return;
+    var base = todos.reduce(function (mx, m) { return Math.max(mx, parseFloat(m.ordem) || 0); }, 0);
+    for (var i = 0; i < novos.length; i++) {
+      var l = novos[i], agora = new Date().toISOString();
+      var reg = { id: crypto.randomUUID(), entidade: 'referencias', grupo: l.grupo || '', marcador: l.marcador, unidade: l.unidade || '',
+        referencia: Faixas.linhas(l.referencia).join('\n'), ideal: Faixas.linhas(l.ideal).join('\n'), nota: l.nota || '',
+        texto_abaixo: '', texto_ideal: '', texto_acima: '', ordem: String(base + i + 1), criado_em: agora, atualizado_em: agora };
+      if (!await salvarRegistro(reg)) return;
+      if (i % 20 === 0) avisar('Importando... ' + (i + 1) + ' de ' + novos.length);
+    }
+    avisar(novos.length + ' marcadores importados.');
+    moduloReferencias();
+  }
+
+  function verMarcador(m) {
+    var todos = lista('referencias');
+    var grupos = Array.from(new Set(todos.map(function (x) { return x.grupo; }).filter(Boolean)));
+    var e = {};
+    function entrada(id, rotulo, tipo, extra) {
+      e[id] = el(tipo === 'textarea' ? 'textarea' : 'input', Object.assign({ id: 'r_' + id, value: m[id] || '' }, tipo === 'textarea' ? { rows: 3 } : { type: 'text' }, extra || {}));
+      return el('div', { className: 'field' + (tipo === 'textarea' ? ' full' : '') }, [el('label', { textContent: rotulo, htmlFor: 'r_' + id }), e[id]]);
+    }
+    var listaGrupos = el('datalist', { id: 'r_grupos' }, grupos.map(function (g) { return el('option', { value: g }); }));
+    var form = el('div', {}, [
+      blocoSecao({ nome: 'Marcador' }, [
+        entrada('marcador', 'Marcador *', 'text'), entrada('grupo', 'Grupo', 'text'), listaGrupos,
+        entrada('unidade', 'Unidade da comparação', 'text', { placeholder: 'automática' }),
+        el('p', { className: 'ajuda field full', textContent: 'Uma faixa por linha. Exemplos: "70 a 110 mg/dL", "<5", ">3,9", "2,5 ou +", "=6", ' +
+          '"H: 13-17 g/dL" e "M: 12-15,5 g/dL", "0,1-0,7 = baixo risco". O que estiver entre parênteses vira observação. ' +
+          'Uma linha só com texto fica como observação (sem comparação).' }),
+        entrada('referencia', 'Valor de referência', 'textarea'), entrada('ideal', 'Valor ideal', 'textarea')
+      ]),
+      blocoSecao({ nome: 'Suas considerações' }, [
+        el('p', { className: 'ajuda field full', textContent: 'Textos prontos que acompanham o resultado da paciente (você pode ajustar em cada caso).' }),
+        entrada('texto_abaixo', 'Quando estiver abaixo', 'textarea'), entrada('texto_ideal', 'Quando estiver no ideal', 'textarea'),
+        entrada('texto_acima', 'Quando estiver acima', 'textarea'), entrada('nota', 'Observações sobre o marcador', 'textarea')
+      ])
+    ]);
+    var painel = el('div', { className: 'painel-material painel-ref' });
+    var sexo = 'M', teste = el('input', { type: 'text', inputMode: 'decimal', placeholder: 'Ex.: 85', id: 'r_teste' });
+    var atual = function () { var r = Object.assign({}, m); Object.keys(e).forEach(function (k) { r[k] = e[k].value.trim(); }); return r; };
+    var t;
+    function desenharPainel() {
+      var r = atual(), u = Faixas.unidadeDe(r);
+      e.unidade.placeholder = u ? 'automática: ' + u : 'automática';
+      var nos = [el('div', { className: 'painel-titulo', textContent: 'Como o sistema entendeu' })];
+      [['Referência', r.referencia], ['Ideal', r.ideal]].forEach(function (par) {
+        var lido = Faixas.ler(par[1]);
+        var itens = lido.faixas.map(function (f) { return el('li', { className: f.invertida ? 'ref-erro' : 'ref-ok', textContent: (f.invertida ? '⚠ ' : '✓ ') + Faixas.explicar(f) }); })
+          .concat(lido.erros.map(function (l) { return el('li', { className: 'ref-erro', textContent: '⚠ Não entendi: "' + l + '"' }); }))
+          .concat(lido.infos.map(function (l) { return el('li', { className: 'ref-info', textContent: 'ℹ Observação (sem comparação): "' + l + '"' }); }));
+        nos.push(el('div', { className: 'ref-bloco' }, [el('strong', { textContent: par[0] }), itens.length ? el('ul', { className: 'ref-lista' }, itens) : el('p', { className: 'vazio', textContent: 'vazio' })]));
+      });
+      var ch = Faixas.checar(r, todos);
+      nos.push(el('div', { className: 'ref-bloco' }, [el('strong', { textContent: 'Checagens automáticas' }),
+        ch.length ? el('ul', { className: 'ref-lista' }, ch.map(function (x) { return el('li', { className: x.nivel === 'erro' ? 'ref-erro' : 'ref-aviso', textContent: (x.nivel === 'erro' ? '⚠ ' : '! ') + x.texto }); }))
+          : el('p', { className: 'ref-ok', textContent: '✓ Nenhum problema encontrado.' })]));
+      var sexoChips = el('div', { className: 'retorno-atalhos' }, [['M', 'Mulher'], ['H', 'Homem']].map(function (s) {
+        return el('button', { type: 'button', className: 'chip' + (sexo === s[0] ? ' ativo' : ''), textContent: s[1], onclick: function () { sexo = s[0]; desenharPainel(); } });
+      }));
+      var saida = el('div', { className: 'ref-teste-saida' });
+      function testar() {
+        var v = parseFloat(teste.value.replace(',', '.'));
+        if (isNaN(v)) return saida.replaceChildren(el('p', { className: 'ajuda', textContent: 'Digite um valor para ver o resultado.' }));
+        saida.replaceChildren(resultadoRef(r, v, sexo));
+      }
+      teste.oninput = testar;
+      var ex = Faixas.exemplos(r);
+      nos.push(el('div', { className: 'ref-bloco' }, [el('strong', { textContent: 'Testar com um valor' }), sexoChips,
+        el('div', { className: 'linha' }, [teste, u ? el('span', { className: 'ajuda', textContent: u }) : null]), saida,
+        ex.length ? el('details', { className: 'ref-exemplos' }, [el('summary', { textContent: 'Exemplos automáticos (' + (sexo === 'H' ? 'homem' : 'mulher') + ')' }),
+          el('table', {}, [el('tbody', {}, ex.map(function (v) {
+            var a = Faixas.avaliar(r, v, sexo);
+            return el('tr', {}, [el('td', { textContent: Faixas.fmt(v) + (u ? ' ' + u : '') }), el('td', {}, [el('span', { className: 'tom tom-' + a.tom, textContent: a.resumo })])]);
+          }))])]) : null]));
+      testar();
+      painel.replaceChildren.apply(painel, nos);
+    }
+    e.grupo.setAttribute('list', 'r_grupos');
+    form.addEventListener('input', function (ev) { if (ev.target === teste) return; clearTimeout(t); t = setTimeout(desenharPainel, 200); });
+    desenharPainel();
+
+    var erros = function () { return Faixas.checar(atual(), todos).some(function (x) { return x.nivel === 'erro'; }); };
+    async function salvar(conferir) {
+      var r = atual();
+      if (!r.marcador) return avisar('Preencha o nome do marcador.');
+      if (conferir && erros()) return avisar('Ajuste as linhas que o sistema não entendeu antes de marcar como conferido.');
+      var agora = new Date().toISOString();
+      var mudouValor = ['referencia', 'ideal', 'unidade'].some(function (k) { return (m[k] || '') !== r[k]; });
+      if (conferir) r.conferido_em = agora; else if (mudouValor) r.conferido_em = '';
+      r.atualizado_em = agora;
+      if (!r.id) { r.id = crypto.randomUUID(); r.entidade = 'referencias'; r.criado_em = agora; r.ordem = String(todos.reduce(function (mx, x) { return Math.max(mx, parseFloat(x.ordem) || 0); }, 0) + 1); }
+      if (!await salvarRegistro(r)) return;
+      avisar(conferir ? 'Conferido.' : (mudouValor && m.conferido_em ? 'Salvo. Como os valores mudaram, ele voltou para "A conferir".' : 'Salvo.'));
+      moduloReferencias();
+    }
+    var situ = m.id ? situacaoRef(m, todos) : 'Novo';
+    var rodape = el('div', { className: 'form-footer' }, [
+      el('span', { className: 'ajuda', textContent: m.conferido_em ? 'Conferido em ' + new Date(m.conferido_em).toLocaleDateString('pt-BR') : 'Ainda não conferido' }),
+      el('div', { className: 'actions' }, [
+        m.id ? botao('Excluir', function () { excluir(m, 'Excluir o marcador "' + m.marcador + '"?', moduloReferencias); }, 'perigo') : null,
+        botao('Salvar', function () { salvar(false); }),
+        botao('Salvar e marcar como conferido', function () { salvar(true); }, 'principal')
+      ])]);
+    mostrar(m.marcador || 'Novo marcador', [el('div', { className: 'com-painel' }, [el('div', {}, [form, rodape]), painel])],
+      moduloReferencias, 'formulario', (m.grupo || 'Tabela de exames') + (m.id ? ' • ' + situ : ''));
+  }
+
+  // Selo do resultado + detalhe (referência e ideal separados).
+  function resultadoRef(m, valor, sexo) {
+    var a = Faixas.avaliar(m, valor, sexo);
+    function txt(x) {
+      if (!x) return '—';
+      return { dentro: 'dentro', abaixo: 'abaixo', acima: 'acima', semFaixa: 'sem faixa para este valor', faltaSexo: 'depende do sexo' }[x.situacao] || x.rotulo;
+    }
+    return el('div', {}, [el('span', { className: 'tom tom-' + a.tom, textContent: a.resumo }),
+      el('p', { className: 'ajuda', textContent: 'Referência: ' + txt(a.referencia) + '  •  Ideal: ' + txt(a.ideal) })]);
   }
 
   // Opções padrão + tudo que já foi digitado nesse campo (vem dos registros, então vale em todos os aparelhos).

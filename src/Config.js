@@ -60,7 +60,10 @@ var EXTRAS = {
   fotos: { aba: 'Fotos', campos: ['avaliacao_id', 'questionario_id', 'momento', 'data'], comPaciente: true, servidor: ['arquivo_id', 'link'] },
   // Questionário enviado à paciente. O código do link fica só no aparelho; aqui vai o hash. Respostas: só o servidor grava.
   questionarios: { aba: 'Questionarios', campos: ['modelo_id', 'titulo', 'data', 'perguntas', 'codigo_hash', 'validade', 'enviado_em', 'avaliacao_id'],
-    comPaciente: true, servidor: ['respostas', 'respondido_em'] }
+    comPaciente: true, servidor: ['respostas', 'respondido_em'] },
+  // Tabela de referência de exames da profissional (não é de paciente). As faixas ficam como texto; o app interpreta.
+  referencias: { aba: 'Referencias_Exames', campos: ['grupo', 'marcador', 'unidade', 'referencia', 'ideal', 'texto_abaixo', 'texto_ideal',
+    'texto_acima', 'nota', 'ordem', 'conferido_em'], comPaciente: false, servidor: [] }
 };
 
 /** Descrição única de qualquer tabela sincronizada. */

@@ -94,6 +94,13 @@ Para simular um 2º aparelho no teste, use http://127.0.0.1:8123 (outra origem =
    Dados de teste apagados da planilha e do Drive (pasta na lixeira) em 08/12/2026.
    Próximo: ativar com a profissional (gerarCodigoAtivacao).
    `clasp push` não apaga da nuvem um arquivo removido de src/: exclua também no editor do Apps Script.
+Tabela de exames (09/12/2026): módulo "Tabela de exames" (entidade referencias, aba Referencias_Exames). web/faixas.js lê as
+faixas por regras fixas, sem IA ("70 a 110", "<5", "2,5 ou +", "H: ...", "= rótulo", alternativas "ou" em outra unidade),
+avalia um valor (referência + ideal) e faz as checagens (linha não entendida, unidade diferente, ideal fora da referência,
+buraco entre faixas com nome, nome repetido). Situação: Precisa de ajuste / A conferir / Conferido (mudar valor volta a
+A conferir). Importa CSV (grupo;marcador;referencia;ideal;nota; várias faixas na célula com " | ").
+A tabela da dona é material de curso com marca d'água de terceiros: NUNCA no repositório (fica em tabela-referencia-exames.csv,
+ignorado pelo git, e nos dados dela). Próximo: lançar resultados da paciente e relatório com as considerações; depois ler laudos.
 ## Pendências definidas pela dona (09/12/2026), nesta ordem de lista
 1. Modelo de avaliação: a dona vai enviar o roteiro (avaliação = caderno de anotações; tipo Consulta/Reavaliação/Outros).
    Na avaliação, mostrar material da paciente para conduzir o atendimento: questionários respondidos e imagens

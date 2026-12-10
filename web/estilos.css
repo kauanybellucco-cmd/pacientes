@@ -285,3 +285,26 @@ input[type="date"]:disabled { opacity: .45; }
   .painel-material > summary { list-style: none; cursor: default; pointer-events: none; }
   .com-painel .fields { grid-template-columns: 1fr 1fr; }
 }
+
+/* Tabela de referência de exames */
+.escondido { display: none; }
+.filtros input[type=search] { margin-top: 10px; }
+.painel-ref { padding: 0 16px 16px; }
+.painel-ref .painel-titulo { padding: 14px 0 6px; }
+.ref-bloco { border-top: 1px solid var(--border); padding: 10px 0; }
+.ref-bloco > strong { display: block; color: var(--olive); margin-bottom: 6px; }
+.ref-lista { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
+.ref-ok { color: #4f5a2e; }
+.ref-erro { color: #9a3b2c; font-weight: 600; }
+.ref-aviso { color: #7a5c1e; }
+.ref-info { color: var(--muted); }
+.ref-bloco .linha input { max-width: 160px; }
+.ref-teste-saida { margin-top: 8px; }
+.tom { display: inline-block; padding: 5px 10px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+.tom-bom { background: #e5ecd6; color: #3f4a1f; }
+.tom-atencao { background: var(--gold-light); color: #6b5426; }
+.tom-alerta { background: #f6dcd6; color: #8a2f22; }
+.tom-neutro { background: #eeeeea; color: #55564d; }
+.ref-exemplos summary { cursor: pointer; color: var(--olive); margin-top: 10px; }
+.ref-exemplos table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14px; }
+.ref-exemplos td { padding: 5px 4px; border-bottom: 1px solid var(--border); }
