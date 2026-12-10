@@ -334,3 +334,5 @@ input[type="date"]:disabled { opacity: .45; }
 .selo-coluna { display: inline-block; margin-top: 4px; font-size: 12px; }
 .cmp-resumo-titulo { min-width: 120px; font-size: 14px; align-self: center; }
 .cmp-valores > div > span:not(.tom) { display: block; }
+.x-leitura { border-top: 1px solid var(--line, #e6e2d6); padding-top: 8px; margin-top: 16px; }
+.x-leitura h4 { margin: 12px 0 6px; font-size: 15px; }

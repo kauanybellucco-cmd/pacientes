@@ -116,6 +116,10 @@ enviado à pasta da paciente no Drive (enviarArquivo aceita só %PDF; até 8 MB,
 mostra "Laudo original (PDF)" para abrir (baixa da nuvem se veio de outro aparelho); não sai na impressão.
 Comparativo considera as duas colunas (pedido da dona): selo próprio em "Sua referência" (Dentro/Abaixo/Acima) e em
 "Seu ideal" (No ideal/Abaixo/Acima), resumo em duas linhas; o selo geral do item continua.
+Separar por data (pedido da dona): laudo.js acha a data da coleta ("Coleta"/"Data Coleta" + data) e liga cada resultado a
+ela (coleta no cabeçalho vale para o que vem depois; no rodapé de cada exame, para o que veio antes). A conferência
+mostra uma leitura por data (data e laboratório editáveis) e gera um comparativo por data; o PDF fica ligado a todos
+os comparativos que vieram dele (laudos.exame_id = ids separados por vírgula). PDF sem data de coleta: data digitada.
 Falta: mostrar exames no painel da avaliação.
 ## Pendências definidas pela dona (09/12/2026), nesta ordem de lista
 1. Modelo de avaliação: a dona vai enviar o roteiro (avaliação = caderno de anotações; tipo Consulta/Reavaliação/Outros).

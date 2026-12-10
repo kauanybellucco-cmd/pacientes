@@ -934,7 +934,7 @@
     try {
       for (var i = 0; i < arquivos.length; i++) {
         var ex = Laudo.extrair(await Laudo.linhasDoPDF(arquivos[i]));
-        ex.resultados.forEach(function (r) { r.arquivo = arquivos[i].name; });
+        ex.resultados.forEach(function (r) { r.arquivo = arquivos[i].name; r.laboratorio = ex.laboratorio; });
         resultados = resultados.concat(ex.resultados);
         laboratorio = laboratorio || ex.laboratorio;
         nomes.push(arquivos[i].name);
@@ -950,9 +950,22 @@
   function conferirLeitura(p, dados) {
     var marcadores = lista('referencias').sort(porOrdem);
     var sexo = sexoDe(p);
-    var data = el('input', { type: 'date', id: 'x_data', value: hoje() });
-    var lab = el('input', { type: 'text', id: 'x_lab', value: dados.laboratorio });
     var linhas = [];
+    // Uma leitura por data de coleta (a data que está no PDF); sem data no PDF, vale a data digitada.
+    var leituras = [];
+    dados.resultados.forEach(function (r) {
+      var g = leituras.find(function (x) { return x.chave === (r.data || ''); });
+      if (!g) leituras.push(g = { chave: r.data || '', resultados: [], arquivos: [] });
+      g.resultados.push(r);
+      if (g.arquivos.indexOf(r.arquivo) < 0) g.arquivos.push(r.arquivo);
+    });
+    leituras.sort(function (a, b) { return String(b.chave).localeCompare(String(a.chave)); });
+    leituras.forEach(function (g, n) {
+      var lab = (g.resultados.find(function (r) { return r.laboratorio; }) || {}).laboratorio || dados.laboratorio || '';
+      g.data = el('input', { type: 'date', id: 'x_data' + n, value: g.chave || hoje() });
+      g.lab = el('input', { type: 'text', id: 'x_lab' + n, value: lab });
+      g.linhas = [];
+    });
     function opcoes(sel) {
       var s = el('select', {}, [el('option', { value: '', textContent: '— não usar —' })]);
       var grupo = null, og = null;
@@ -962,7 +975,7 @@
       });
       return s;
     }
-    function linha(r) {
+    function linha(r, g) {
       var sel = opcoes(r.marcador), valor = el('input', { type: 'text', inputMode: 'decimal', value: numBR(r.valor), className: 'x-valor' });
       var lembrar = el('input', { type: 'checkbox' }), rotLembrar = el('label', { className: 'x-lembrar' }, [lembrar, document.createTextNode(' Lembrar que "' + r.nome + '" é este marcador')]);
       var saida = el('div', { className: 'x-saida' });
@@ -976,7 +989,7 @@
         if (m && !isNaN(v)) nos.push(resultadoRef(m, v, sexo));
         var av = m && Laudo.avisoUnidade(r, m);
         if (av) nos.push(el('p', { className: 'ref-aviso', textContent: '! ' + av }));
-        if (r.repetido) nos.push(el('p', { className: 'ajuda', textContent: 'Este marcador já apareceu antes no laudo.' }));
+        if (r.repetido) nos.push(el('p', { className: 'ajuda', textContent: 'Este marcador já apareceu antes nesta data.' }));
         if (r.candidatos.length > 1 && !m) nos.push(el('p', { className: 'ref-aviso', textContent: '! Pode ser: ' + r.candidatos.map(function (c) { return c.marcador; }).join(' ou ') + '. Escolha.' }));
         saida.replaceChildren.apply(saida, nos);
       }
@@ -985,13 +998,28 @@
       valor.oninput = atualizar;
       atualizar();
       linhas.push(item);
+      g.linhas.push(item);
       return el('div', { className: 'x-linha' }, [
         el('div', { className: 'x-laudo' }, [el('small', { textContent: 'No laudo' }), el('strong', { textContent: r.nome }),
           el('span', { textContent: ' ' + r.texto + (r.unidade ? ' ' + r.unidade : '') })]),
         el('div', { className: 'x-campos' }, [sel, valor]), rotLembrar, saida]);
     }
-    var reconhecidos = dados.resultados.filter(function (r) { return r.marcador; });
-    var outros = dados.resultados.filter(function (r) { return !r.marcador; });
+    // Seção de uma leitura: data da coleta e laboratório (editáveis), reconhecidos e linhas não reconhecidas.
+    function secaoLeitura(g, n) {
+      var reconhecidos = g.resultados.filter(function (r) { return r.marcador; });
+      var outros = g.resultados.filter(function (r) { return !r.marcador; });
+      var titulo = leituras.length > 1 ? 'Leitura ' + (n + 1) + ' de ' + leituras.length + ' — ' : '';
+      return el('div', { className: 'x-leitura' }, [
+        el('h3', { className: 'module-title', textContent: titulo + (g.chave ? 'coleta de ' + dataBR(g.chave) : 'sem data de coleta no PDF') }),
+        el('p', { className: 'ajuda', textContent: g.arquivos.join(', ') }),
+        el('div', { className: 'fields' }, [
+          el('div', { className: 'field' }, [el('label', { textContent: 'Data do exame (coleta)', htmlFor: g.data.id }), g.data]),
+          el('div', { className: 'field' }, [el('label', { textContent: 'Laboratório', htmlFor: g.lab.id }), g.lab])]),
+        el('h4', { textContent: 'Reconhecidos (' + reconhecidos.length + ')' })
+      ].concat(reconhecidos.map(function (r) { return linha(r, g); })).concat([
+        outros.length ? el('details', { className: 'x-outros' }, [el('summary', { textContent: 'Linhas não reconhecidas (' + outros.length + '): toque para ver e ensinar' })]
+          .concat(outros.map(function (r) { return linha(r, g); }))) : null]));
+    }
     var sexoChips = el('div', { className: 'retorno-atalhos' });
     function desenharSexo() {
       sexoChips.replaceChildren.apply(sexoChips, [['M', 'Mulher'], ['H', 'Homem']].map(function (s) {
@@ -1001,30 +1029,31 @@
     desenharSexo();
     var corpo = el('div', {}, [
       el('p', { className: 'ajuda', textContent: 'Confira a leitura: cada linha mostra o que estava no laudo, o marcador da sua tabela e o resultado. ' +
-        'Corrija o que precisar. Quando você escolhe o marcador de um nome novo, o sistema aprende para os próximos laudos.' }),
+        'Corrija o que precisar. Quando você escolhe o marcador de um nome novo, o sistema aprende para os próximos laudos.' +
+        (leituras.length > 1 ? ' Os resultados foram separados pela data de coleta do PDF: cada data vira um comparativo.' : '') }),
       el('div', { className: 'fields' }, [
-        el('div', { className: 'field' }, [el('label', { textContent: 'Data do exame', htmlFor: 'x_data' }), data]),
-        el('div', { className: 'field' }, [el('label', { textContent: 'Laboratório', htmlFor: 'x_lab' }), lab]),
         el('div', { className: 'field full' }, [el('label', { textContent: 'Sexo (para as faixas H / M)' }), sexoChips])
-      ]),
-      el('h3', { className: 'module-title', textContent: 'Reconhecidos (' + reconhecidos.length + ')' })
-    ].concat(reconhecidos.map(linha)).concat([
-      outros.length ? el('details', { className: 'x-outros' }, [el('summary', { textContent: 'Linhas não reconhecidas (' + outros.length + '): toque para ver e ensinar' })].concat(outros.map(linha))) : null
-    ]));
-    var gerar = botao('Gerar comparativo', async function () {
+      ])
+    ].concat(leituras.map(secaoLeitura)));
+    var gerar = botao(leituras.length > 1 ? 'Gerar ' + leituras.length + ' comparativos' : 'Gerar comparativo', async function () {
       if (!sexo) return avisar('Escolha o sexo da paciente (as faixas mudam para homem e mulher).');
-      var usados = new Set(), res = [], aprender = new Map();
-      linhas.forEach(function (i) {
-        var m = marcadores.find(function (x) { return x.id === i.sel.value; }), v = lerNumero(i.valor.value);
-        if (!m || isNaN(v) || usados.has(m.id)) return;
-        usados.add(m.id);
-        res.push({ marcador_id: m.id, marcador: m.marcador, grupo: m.grupo, ordem: m.ordem, valor: v, unidade_laudo: i.r.unidade,
-          nome_laudo: i.r.nome, unidade: Faixas.unidadeDe(m), referencia: m.referencia, ideal: m.ideal });
-        if (i.lembrar.checked && !(i.r.marcador && i.r.marcador.id === m.id)) {
-          var a = aprender.get(m.id) || []; a.push(i.r.nome); aprender.set(m.id, a);
-        }
+      var aprender = new Map(), total = 0;
+      leituras.forEach(function (g) {
+        var usados = new Set();
+        g.res = [];
+        g.linhas.forEach(function (i) {
+          var m = marcadores.find(function (x) { return x.id === i.sel.value; }), v = lerNumero(i.valor.value);
+          if (!m || isNaN(v) || usados.has(m.id)) return;
+          usados.add(m.id);
+          g.res.push({ marcador_id: m.id, marcador: m.marcador, grupo: m.grupo, ordem: m.ordem, valor: v, unidade_laudo: i.r.unidade,
+            nome_laudo: i.r.nome, unidade: Faixas.unidadeDe(m), referencia: m.referencia, ideal: m.ideal });
+          if (i.lembrar.checked && !(i.r.marcador && i.r.marcador.id === m.id)) {
+            var a = aprender.get(m.id) || []; a.push(i.r.nome); aprender.set(m.id, a);
+          }
+        });
+        total += g.res.length;
       });
-      if (!res.length) return avisar('Nenhum resultado escolhido.');
+      if (!total) return avisar('Nenhum resultado escolhido.');
       gerar.disabled = true;
       var agora = new Date().toISOString();
       for (var [mid, nomesNovos] of aprender) {
@@ -1032,21 +1061,32 @@
         nomesNovos.forEach(function (n) { if (atuais.map(Laudo.norm).indexOf(Laudo.norm(n)) < 0) atuais.push(n); });
         await salvarRegistro(Object.assign({}, m, { apelidos: atuais.join('\n'), atualizado_em: agora }));
       }
-      var ex = { id: crypto.randomUUID(), entidade: 'exames', paciente_id: p.id, data: data.value || hoje(), laboratorio: lab.value.trim(),
-        arquivos: dados.arquivos, sexo: sexo, resultados: JSON.stringify(res), consideracoes: '{}', conclusao: '', criado_em: agora, atualizado_em: agora };
-      if (!await salvarRegistro(ex)) { gerar.disabled = false; return; }
-      // PDF original: guardado no aparelho (criptografado) e enviado à pasta da paciente no Drive.
+      var exames = [];
+      for (var g of leituras) {
+        if (!g.res.length) continue;
+        var ex = { id: crypto.randomUUID(), entidade: 'exames', paciente_id: p.id, data: g.data.value || hoje(), laboratorio: g.lab.value.trim(),
+          arquivos: g.arquivos.join(', '), sexo: sexo, resultados: JSON.stringify(g.res), consideracoes: '{}', conclusao: '', criado_em: agora, atualizado_em: agora };
+        if (!await salvarRegistro(ex)) { gerar.disabled = false; return; }
+        g.exame = ex;
+        exames.push(ex);
+      }
+      // PDF original: guardado uma vez no aparelho (criptografado) e enviado à pasta da paciente no Drive,
+      // ligado a todos os comparativos que vieram dele (exame_id com os ids separados por vírgula).
       var grandes = 0;
       for (var f of dados.pdfs || []) {
+        var dele = leituras.filter(function (x) { return x.exame && x.arquivos.indexOf(f.name) >= 0; });
+        if (!dele.length) continue;
         var grande = f.size > MAX_PDF;
         if (grande) grandes++;
-        var laudo = { id: crypto.randomUUID(), entidade: 'laudos', paciente_id: p.id, exame_id: ex.id, nome: f.name, data: ex.data, criado_em: agora, atualizado_em: agora };
+        var laudo = { id: crypto.randomUUID(), entidade: 'laudos', paciente_id: p.id, exame_id: dele.map(function (x) { return x.exame.id; }).join(','),
+          nome: f.name, data: dele[0].exame.data, criado_em: agora, atualizado_em: agora };
         await salvarRegistro(laudo, [{ id: laudo.id, blob: new Blob([await f.arrayBuffer()], { type: 'application/pdf' }), enviar: grande ? null : 'laudos' }]);
       }
-      avisar(res.length + ' resultados no comparativo' + (aprender.size ? '; ' + aprender.size + ' nome(s) novo(s) aprendido(s).' : '.') +
+      avisar((exames.length > 1 ? exames.length + ' comparativos gerados, um por data de coleta (' + total + ' resultados)' : total + ' resultados no comparativo') +
+        (aprender.size ? '; ' + aprender.size + ' nome(s) novo(s) aprendido(s).' : '.') +
         (grandes ? ' ' + grandes + ' PDF(s) acima de 8 MB ficaram só neste aparelho.' : ''));
       estado.ficha = p.id;
-      verExame(ex);
+      if (exames.length > 1) abrir(p.id, 'exames'); else verExame(exames[0]);
     }, 'principal');
     mostrar('Conferir leitura do laudo', [corpo, el('div', { className: 'form-footer' }, [el('span', { className: 'ajuda', textContent: dados.arquivos }),
       el('div', { className: 'actions' }, [botao('Cancelar', ficha), gerar])])], ficha, 'formulario', p.nome);
@@ -1064,7 +1104,7 @@
     return b;
   }
   function laudosOriginais(ex) {
-    var ls = lista('laudos', function (l) { return l.exame_id === ex.id; });
+    var ls = lista('laudos', function (l) { return String(l.exame_id || '').split(',').indexOf(ex.id) >= 0; });
     if (!ls.length) return null;
     return el('div', { className: 'cmp-laudos nao-imprimir' }, [el('h3', { className: 'module-title', textContent: 'Laudo original (PDF)' })].concat(ls.map(function (l) {
       var lugar = el('span');

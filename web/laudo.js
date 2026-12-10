@@ -99,10 +99,17 @@ var Laudo = (function () {
       if (!pontoDecimal && /^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) return parseFloat(s.replace(/\./g, ''));
       return parseFloat(s);
     }
-    var achados = [], titulo = '';
-    linhas.forEach(function (bruta) {
+    var achados = [], titulo = '', coletas = [];
+    linhas.forEach(function (bruta, posicao) {
       var l = bruta.replace(MARCAS, ' ').replace(/\s+/g, ' ').trim();
       if (!l) return;
+      // "Data Coleta: 12/03/2026 08:10" / "Coleta: 12/03/2026": data da coleta (a data que separa as leituras).
+      var dc = l.match(/colet\w*\D{0,25}?(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})(?!\d)/i);
+      if (dc) {
+        var ano = dc[3].length === 2 ? '20' + dc[3] : dc[3];
+        coletas.push({ posicao: posicao, data: ano + '-' + ('0' + dc[2]).slice(-2) + '-' + ('0' + dc[1]).slice(-2) });
+        return;
+      }
       var m = l.match(/(^|[\s:.])(\d[\d.,]*)(?=\s|$)/);
       var nome = m ? l.slice(0, m.index + m[1].length).replace(/[\s:.]+$/, '').trim() : '';
       if (!m || !/([a-zà-ú].*){2}/i.test(nome) || RUIDO.test(nome) || FAIXA_LAB.test(nome)) {
@@ -112,14 +119,30 @@ var Laudo = (function () {
       var resto = l.slice(m.index + m[0].length).trim().split(' ');
       var unidade = resto[0] && !NAO_UNIDADE.test(resto[0]) && (!/^\d/.test(resto[0]) || /^10[*^x]\d/.test(resto[0])) ? resto[0] : '';
       var generico = /^resultado$/i.test(nome);
-      var base = { nome: generico ? titulo : nome, titulo: titulo, linha: bruta };
+      var base = { nome: generico ? titulo : nome, titulo: titulo, linha: bruta, posicao: posicao };
       achados.push(Object.assign({}, base, { valor: num(m[2]), texto: m[2], unidade: unidade }));
       // "Segmentados 58,9 % 4.270 /mm³ ...": segundo valor (absoluto) na mesma linha.
       if (unidade === '%' && resto[1] && /^\d[\d.,]*$/.test(resto[1]) && /^\//.test(resto[2] || ''))
         achados.push(Object.assign({}, base, { valor: num(resto[1]), texto: resto[1], unidade: resto[2] }));
     });
+    datarResultados(achados, coletas);
     var lab = linhas.find(function (l) { return /laborat[oó]rio|lab\b/i.test(l) && l.length < 80; }) || '';
     return { resultados: achados, laboratorio: lab.trim() };
+  }
+
+  // Data da coleta de cada resultado. Há laudos com a coleta no cabeçalho (vale para o que vem depois) e laudos com
+  // a coleta no rodapé de cada exame (vale para o que veio antes). Decide pelo lado em que sobram menos resultados.
+  function datarResultados(achados, coletas) {
+    if (!coletas.length) return;
+    var antesDaPrimeira = achados.filter(function (r) { return r.posicao < coletas[0].posicao; }).length;
+    var depoisDaUltima = achados.filter(function (r) { return r.posicao > coletas[coletas.length - 1].posicao; }).length;
+    var rodape = depoisDaUltima < antesDaPrimeira;
+    achados.forEach(function (r) {
+      var c = null;
+      if (rodape) c = coletas.find(function (x) { return x.posicao > r.posicao; }) || coletas[coletas.length - 1];
+      else for (var i = 0; i < coletas.length; i++) { if (coletas[i].posicao < r.posicao) c = coletas[i]; else break; }
+      r.data = (c || coletas[0]).data;
+    });
   }
 
   // Índice de nomes → marcadores (nome, nome sem parênteses, apelidos padrão e apelidos ensinados).
@@ -157,7 +180,9 @@ var Laudo = (function () {
         return cand.length;
       });
       // Pelo título só vale se o marcador ainda não apareceu (senão é uma linha qualquer do mesmo exame).
-      if (viaTitulo) cand = cand.filter(function (m) { return !usados.has(m.id); });
+      // (Cada data de coleta é uma leitura própria: o mesmo marcador pode aparecer uma vez em cada data.)
+      var usado = function (m) { return usados.has(m.id + '|' + (r.data || '')); };
+      if (viaTitulo) cand = cand.filter(function (m) { return !usado(m); });
       if (cand.length > 1) {
         var porUnidade = cand.filter(function (m) { return mesmaUnidade(r.unidade, Faixas.unidadeDe(m)) === true; });
         if (!porUnidade.length) porUnidade = cand.filter(function (m) { return mesmaUnidade(r.unidade, Faixas.unidadeDe(m)) !== false; });
@@ -165,8 +190,8 @@ var Laudo = (function () {
       } else if (cand.length === 1 && mesmaUnidade(r.unidade, Faixas.unidadeDe(cand[0])) === false) {
         cand = [];  // ex.: "Neutrófilos %" casou só com o marcador em /mm³: melhor não chutar
       }
-      var escolhido = cand.length === 1 && !usados.has(cand[0].id) ? cand[0] : null;
-      if (escolhido) usados.add(escolhido.id);
+      var escolhido = cand.length === 1 && !usado(cand[0]) ? cand[0] : null;
+      if (escolhido) usados.add(escolhido.id + '|' + (r.data || ''));
       return Object.assign({}, r, { marcador: escolhido, candidatos: cand, repetido: cand.length === 1 && !escolhido });
     });
   }
