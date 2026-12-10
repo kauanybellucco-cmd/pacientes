@@ -1221,6 +1221,7 @@
       return null;
     }
     var textos = {}, conta = { bom: 0, atencao: 0, alerta: 0, neutro: 0 }, contaRef = {}, contaIde = {}, itensRel = [];
+    var filtraveis = [], tituloGrupo = null, filtro = null, chipsFiltro = [];
     var nos = [], grupo = null;
     res.forEach(function (r) {
       var m = Object.assign({}, estado.registros.get(r.marcador_id) || {}, { referencia: r.referencia, ideal: r.ideal, unidade: r.unidade });
@@ -1229,7 +1230,7 @@
       var sRef = situacaoColuna(a.referencia, false), sIde = situacaoColuna(a.ideal, true);
       if (sRef) contaRef[sRef.chave] = (contaRef[sRef.chave] || 0) + 1;
       if (sIde) contaIde[sIde.chave] = (contaIde[sIde.chave] || 0) + 1;
-      if (r.grupo !== grupo) { grupo = r.grupo; nos.push(el('h3', { className: 'module-title', textContent: grupo || 'Outros' })); }
+      if (r.grupo !== grupo) { grupo = r.grupo; tituloGrupo = el('h3', { className: 'module-title', textContent: grupo || 'Outros' }); nos.push(tituloGrupo); }
       var ant = anteriorDe(r.marcador_id);
       var seta = ant ? (r.valor > ant.valor ? '↑' : r.valor < ant.valor ? '↓' : '=') : '';
       var t = el('textarea', { rows: 2, value: cons[r.marcador_id] != null ? cons[r.marcador_id] : consideracaoPadrao(m, a), placeholder: 'Sua consideração (opcional)' });
@@ -1239,7 +1240,9 @@
         anterior: ant ? numBR(ant.valor) + ' ' + seta + ' (' + dataBR(ant.data) + ')' : '',
         referencia: Faixas.linhas(r.referencia).join(' / ') || '—', ideal: Faixas.linhas(r.ideal).join(' / ') || '—',
         situacaoReferencia: sRef && { texto: sRef.texto, tom: sRef.tom }, situacaoIdeal: sIde && { texto: sIde.texto, tom: sIde.tom } });
-      nos.push(el('div', { className: 'cmp-item tom-borda-' + a.tom }, [
+      var cartao;
+      filtraveis.push({ titulo: tituloGrupo, ref: sRef && sRef.chave, ideal: sIde && sIde.chave, no: function () { return cartao; } });
+      nos.push(cartao = el('div', { className: 'cmp-item tom-borda-' + a.tom }, [
         el('div', { className: 'cmp-topo' }, [el('strong', {}, [document.createTextNode(r.marcador),
           estado.registros.get(r.marcador_id) && temObservacao(estado.registros.get(r.marcador_id), lista('referencias'))
             ? el('span', { className: 'nao-imprimir', title: 'Observação da verificação automática na tabela: explique nas considerações', textContent: ' *' }) : null]), el('span', { className: 'tom tom-' + a.tom, textContent: a.resumo })]),
@@ -1261,17 +1264,40 @@
       return false;
     }
     // Resumo em duas linhas: como os resultados ficaram na sua referência e no seu ideal.
-    function linhaResumo(titulo, c, ideal) {
-      var partes = [
-        [c.dentro, ideal ? 'no ideal' : 'dentro', 'bom'],
-        [c.abaixo, 'abaixo', ideal ? 'atencao' : 'alerta'],
-        [c.acima, 'acima', ideal ? 'atencao' : 'alerta'],
-        [c.rotulo, 'por nível de risco', 'neutro'],
-        [c.semSexo, 'sem sexo informado', 'neutro']];
-      return el('div', { className: 'cmp-resumo' }, [el('strong', { className: 'cmp-resumo-titulo', textContent: titulo })].concat(
-        partes.filter(function (x) { return x[0]; }).map(function (x) { return el('span', { className: 'tom tom-' + x[2], textContent: x[0] + ' ' + x[1] }); })));
+    // Etiquetas do resumo = filtros: tocar mostra só aqueles exames; tocar de novo (ou em "Ver todos") mostra tudo.
+    var avisoFiltro = el('p', { className: 'ajuda cmp-filtro-aviso', hidden: true });
+    function filtrar(coluna, chave, rotulo) {
+      filtro = filtro && filtro.coluna === coluna && filtro.chave === chave ? null : { coluna: coluna, chave: chave };
+      var gruposVisiveis = new Set();
+      filtraveis.forEach(function (f) {
+        var ver = !filtro || f[filtro.coluna] === filtro.chave;
+        f.no().hidden = !ver;
+        if (ver) gruposVisiveis.add(f.titulo);
+      });
+      filtraveis.forEach(function (f) { f.titulo.hidden = !gruposVisiveis.has(f.titulo); });
+      chipsFiltro.forEach(function (c) { c.b.classList.toggle('ativo', !!filtro && c.coluna === filtro.coluna && c.chave === filtro.chave); });
+      avisoFiltro.hidden = !filtro;
+      if (filtro) avisoFiltro.replaceChildren(document.createTextNode('Mostrando só: ' + rotulo + '. '),
+        el('button', { type: 'button', className: 'link-botao', textContent: 'Ver todos', onclick: function () { filtrar(filtro.coluna, filtro.chave); } }));
     }
-    var resumo = el('div', {}, [linhaResumo('Sua referência', contaRef, false), linhaResumo('Seu ideal', contaIde, true)]);
+    function linhaResumo(titulo, c, ideal) {
+      var coluna = ideal ? 'ideal' : 'ref';
+      var partes = [
+        [c.dentro, ideal ? 'no ideal' : 'dentro', 'bom', 'dentro'],
+        [c.abaixo, 'abaixo', ideal ? 'atencao' : 'alerta', 'abaixo'],
+        [c.acima, 'acima', ideal ? 'atencao' : 'alerta', 'acima'],
+        [c.rotulo, 'por nível de risco', 'neutro', 'rotulo'],
+        [c.semSexo, 'sem sexo informado', 'neutro', 'semSexo']];
+      return el('div', { className: 'cmp-resumo' }, [el('strong', { className: 'cmp-resumo-titulo', textContent: titulo })].concat(
+        partes.filter(function (x) { return x[0]; }).map(function (x) {
+          var rotulo = titulo + ' — ' + x[1] + ' (' + x[0] + ')';
+          var b = el('button', { type: 'button', className: 'tom tom-' + x[2] + ' cmp-chip', textContent: x[0] + ' ' + x[1], title: 'Mostrar só estes exames',
+            onclick: function () { filtrar(coluna, x[3], rotulo); } });
+          chipsFiltro.push({ b: b, coluna: coluna, chave: x[3] });
+          return b;
+        })));
+    }
+    var resumo = el('div', {}, [linhaResumo('Sua referência', contaRef, false), linhaResumo('Seu ideal', contaIde, true), avisoFiltro]);
     var cab = el('div', { className: 'cmp-cabecalho' }, [
       el('p', { textContent: 'Paciente: ' + (p.nome || '') }),
       el('p', { textContent: 'Exame de ' + dataBR(ex.data) + (ex.laboratorio ? ' • ' + ex.laboratorio : '') + ' • Faixas: ' + (ex.sexo === 'H' ? 'homem' : 'mulher') })]);

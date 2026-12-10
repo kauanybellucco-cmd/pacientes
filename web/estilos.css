@@ -372,3 +372,8 @@ input[type="date"]:disabled { opacity: .45; }
 }
 .x-novo { background: #faf8f2; border: 1px solid #e6e2d6; border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
 .x-novo[hidden] { display: none; }
+.cmp-chip { border: 1.5px solid transparent; cursor: pointer; font: inherit; font-weight: 600; }
+.cmp-chip:hover { filter: brightness(0.96); }
+.cmp-chip.ativo { border-color: currentColor; box-shadow: 0 0 0 2px rgba(0,0,0,.05); }
+.cmp-filtro-aviso .link-botao { background: none; border: none; padding: 0; color: var(--olive, #4b5320); text-decoration: underline; cursor: pointer; font: inherit; }
+.cmp-item[hidden], #tela h3[hidden] { display: none; }
