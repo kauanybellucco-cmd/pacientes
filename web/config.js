@@ -51,7 +51,7 @@ var ENTIDADES = {
   avaliacoes: {
     aba: 'Avaliacoes', titulo: 'Avaliação', autosalvar: true,
     campos: [
-      { id: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: ['Consulta', 'Reavaliação'], secao: 'Atendimento', largura: 4 },
+      { id: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: ['Consulta', 'Reavaliação', 'Outros'], secao: 'Atendimento', largura: 4 },
       { id: 'data', rotulo: 'Data', tipo: 'date', obrigatorio: true, largura: 1 },
       { id: 'retorno', rotulo: 'Data de retorno', tipo: 'date', largura: 1, dica: 'Aparece em Próximos retornos' },
       { id: 'anotacoes', rotulo: 'Anotações', tipo: 'textarea', secao: 'Anotações' },

@@ -27,7 +27,7 @@ web/ (o app):
   avaliacao_id), Planos (o que se apresenta à paciente após a consulta), Termos. A entidade "consultas" foi
   retirada (a aba Consultas da planilha ficou vazia). Fichas de anamnese/reavaliação: a dona vai enviar os campos.
   Próximo sobre termos: acompanhar documentos pendentes para não caírem no esquecimento.
-  Avaliação (09/12/2026): tipos só Consulta e Reavaliação (filtro junto com período no módulo Avaliações);
+  Avaliação (09/12/2026): tipos Consulta, Reavaliação e Outros (filtro junto com período no módulo Avaliações);
   data vem com o dia do lançamento. É o caderno de anotações da profissional; a dona vai enviar um roteiro.
   Salvamento automático (config autosalvar): grava 0,5 s após parar de digitar, ao sair do campo, ao trocar de
   tela, em segundo plano e antes de bloquear; campo oculto situacao = Em aberto / Concluída ("Concluir avaliação").

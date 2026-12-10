@@ -448,7 +448,7 @@
     var f = estado.filtroAval || (estado.filtroAval = { tipo: '', de: '', ate: '' });
     var todos = listaGeral('avaliacoes');
     var resultado = el('div'), contagem = el('small', { className: 'contagem' });
-    var tipos = el('div', { className: 'abas filtro-tipos' }, [['', 'Todas'], ['Consulta', 'Consultas'], ['Reavaliação', 'Reavaliações']].map(function (t) {
+    var tipos = el('div', { className: 'abas filtro-tipos' }, [['', 'Todas'], ['Consulta', 'Consultas'], ['Reavaliação', 'Reavaliações'], ['Outros', 'Outros']].map(function (t) {
       return botao(t[1], function () { f.tipo = t[0]; marcar(); filtrar(); });
     }));
     var de = el('input', { type: 'date', value: f.de, onchange: function () { f.de = de.value; filtrar(); } });
@@ -462,7 +462,7 @@
     var abertas = botao('Só em aberto', function () { f.aberto = !f.aberto; marcar(); filtrar(); });
     var limpar = botao('Limpar filtros', function () { f.tipo = f.de = f.ate = ''; f.aberto = false; de.value = ate.value = ''; marcar(); filtrar(); }, 'discreto');
     function marcar() {
-      [].forEach.call(tipos.children, function (b, i) { b.setAttribute('aria-selected', String(['', 'Consulta', 'Reavaliação'][i] === f.tipo)); });
+      [].forEach.call(tipos.children, function (b, i) { b.setAttribute('aria-selected', String(['', 'Consulta', 'Reavaliação', 'Outros'][i] === f.tipo)); });
       abertas.classList.toggle('primary', !!f.aberto);
     }
     function filtrar() {
