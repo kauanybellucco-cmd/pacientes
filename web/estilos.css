@@ -336,3 +336,4 @@ input[type="date"]:disabled { opacity: .45; }
 .cmp-valores > div > span:not(.tom) { display: block; }
 .x-leitura { border-top: 1px solid var(--line, #e6e2d6); padding-top: 8px; margin-top: 16px; }
 .x-leitura h4 { margin: 12px 0 6px; font-size: 15px; }
+.cmp-envio .linha { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }

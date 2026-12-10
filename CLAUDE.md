@@ -100,7 +100,11 @@ avalia um valor (referência + ideal) e faz as checagens (linha não entendida, 
 buraco entre faixas com nome, nome repetido). Decisão da dona (09/12/2026): a tabela está correta, todo marcador é
 "Conferido" (sem Precisa de ajuste / A conferir); checagem com achado vira só um asterisco (lista, filtro "Com asterisco",
 comparativo, fora da impressão). Divergências são explicadas nas considerações do exame. Ao entrar (e ao receber da
-nuvem), marcarTabelaConferida grava conferido_em em todo marcador que não tiver, e isso vai para a planilha. Importa CSV (grupo;marcador;referencia;ideal;nota;conferido; várias faixas na célula com " | ");
+nuvem), marcarTabelaConferida grava conferido_em em todo marcador que não tiver, e isso vai para a planilha.
+Enviar à paciente (09/12/2026): botão no comparativo → salva, sincroniza, app manda o relatório já montado (textos)
+para a ação relatorioExame (src/Relatorio.js: escapa tudo, HTML → PDF, guarda na pasta da paciente; gerar de novo
+substitui o anterior, que vai para a lixeira do Drive) e recebe o PDF. No celular abre o compartilhar (WhatsApp/e-mail
+com o arquivo); sem compartilhar: Baixar o PDF + Abrir o WhatsApp/e-mail com a mensagem pronta. Precisa de internet. Importa CSV (grupo;marcador;referencia;ideal;nota;conferido; várias faixas na célula com " | ");
 marcador que já existe é atualizado (considerações e apelidos ficam); conferido=sim entra conferido. A tabela da dona
 foi entregue pronta (09/12/2026): 4 ambíguos resolvidos (Albumina ≥4, Tiroglobulina <40, HOMA-beta e 1,25-D3 ideal
 virou observação, 25-OH D3 em ng/mL), decisões registradas na nota de cada marcador.

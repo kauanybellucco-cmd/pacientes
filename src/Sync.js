@@ -29,6 +29,7 @@ function atender_(p) {
   if (p.acao === 'receber') return receber_(Number(p.desde) || 0);
   if (p.acao === 'enviarArquivo') return enviarArquivo_(p);
   if (p.acao === 'baixarArquivo') return baixarArquivo_(p);
+  if (p.acao === 'relatorioExame') return relatorioExame_(p);
   throw erro_('Ação inválida.', 'pedido');
 }
 

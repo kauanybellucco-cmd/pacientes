@@ -103,5 +103,15 @@ var Sincronia = (function () {
     return new Blob([bytes], { type: d.mime });
   }
 
-  return { entrar: entrar, sincronizar: sincronizar, baixarArquivo: baixarArquivo };
+  // PDF do comparativo de exames, gerado na nuvem e guardado na pasta da paciente no Drive.
+  async function relatorioExame(exameId, pacienteId, dados) {
+    var token = await Cofre.lerSegredo('token');
+    if (!token) throw erro('Este aparelho não está conectado à nuvem.', 'token');
+    var d = await chamar({ acao: 'relatorioExame', token: token, exame_id: exameId, paciente_id: pacienteId, dados: dados });
+    var bin = atob(d.base64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return { arquivo: new File([bytes], d.nome, { type: 'application/pdf' }), link: d.link };
+  }
+
+  return { entrar: entrar, sincronizar: sincronizar, baixarArquivo: baixarArquivo, relatorioExame: relatorioExame };
 })();

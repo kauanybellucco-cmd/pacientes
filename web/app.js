@@ -1164,7 +1164,7 @@
       }
       return null;
     }
-    var textos = {}, conta = { bom: 0, atencao: 0, alerta: 0, neutro: 0 }, contaRef = {}, contaIde = {};
+    var textos = {}, conta = { bom: 0, atencao: 0, alerta: 0, neutro: 0 }, contaRef = {}, contaIde = {}, itensRel = [];
     var nos = [], grupo = null;
     res.forEach(function (r) {
       var m = Object.assign({}, estado.registros.get(r.marcador_id) || {}, { referencia: r.referencia, ideal: r.ideal, unidade: r.unidade });
@@ -1178,6 +1178,11 @@
       var seta = ant ? (r.valor > ant.valor ? '↑' : r.valor < ant.valor ? '↓' : '=') : '';
       var t = el('textarea', { rows: 2, value: cons[r.marcador_id] != null ? cons[r.marcador_id] : consideracaoPadrao(m, a), placeholder: 'Sua consideração (opcional)' });
       textos[r.marcador_id] = t;
+      itensRel.push({ grupo: r.grupo || '', marcador: r.marcador, campo: t,
+        resultado: numBR(r.valor) + (r.unidade || r.unidade_laudo ? ' ' + (r.unidade || r.unidade_laudo) : ''),
+        anterior: ant ? numBR(ant.valor) + ' ' + seta + ' (' + dataBR(ant.data) + ')' : '',
+        referencia: Faixas.linhas(r.referencia).join(' / ') || '—', ideal: Faixas.linhas(r.ideal).join(' / ') || '—',
+        situacaoReferencia: sRef && { texto: sRef.texto, tom: sRef.tom }, situacaoIdeal: sIde && { texto: sIde.texto, tom: sIde.tom } });
       nos.push(el('div', { className: 'cmp-item tom-borda-' + a.tom }, [
         el('div', { className: 'cmp-topo' }, [el('strong', {}, [document.createTextNode(r.marcador),
           estado.registros.get(r.marcador_id) && temObservacao(estado.registros.get(r.marcador_id), lista('referencias'))
@@ -1213,12 +1218,58 @@
     var cab = el('div', { className: 'cmp-cabecalho' }, [
       el('p', { textContent: 'Paciente: ' + (p.nome || '') }),
       el('p', { textContent: 'Exame de ' + dataBR(ex.data) + (ex.laboratorio ? ' • ' + ex.laboratorio : '') + ' • Faixas: ' + (ex.sexo === 'H' ? 'homem' : 'mulher') })]);
+    // Enviar à paciente: salva, gera o PDF na nuvem (guardado na pasta dela no Drive) e abre o compartilhamento do
+    // aparelho (WhatsApp, e-mail...) com o arquivo. Onde o aparelho não compartilha arquivo: baixar + WhatsApp/e-mail.
+    var areaEnvio = el('div', { className: 'cmp-envio nao-imprimir' });
+    function textoResumo(c, ideal) {
+      return [[c.dentro, ideal ? 'no ideal' : 'dentro'], [c.abaixo, 'abaixo'], [c.acima, 'acima'], [c.rotulo, 'por nível de risco']]
+        .filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join(', ');
+    }
+    async function enviar() {
+      if (!await salvar()) return;
+      if (!navigator.onLine) return avisar('Sem internet: o PDF é gerado na nuvem. Tente quando estiver conectada.');
+      bEnviar.disabled = true; bEnviar.textContent = 'Gerando o PDF...';
+      try {
+        await sincronizarAgora();  // a paciente precisa estar na nuvem para ter a pasta no Drive
+        var rr = textoResumo(contaRef, false), ri = textoResumo(contaIde, true);
+        var dados = { data: dataBR(ex.data), dataIso: ex.data, laboratorio: ex.laboratorio || '', conclusao: conclusao.value,
+          resumo: [rr ? 'Referência: ' + rr : '', ri ? 'Ideal: ' + ri : ''].filter(Boolean).join(' • '),
+          itens: itensRel.map(function (i) { var x = Object.assign({}, i, { consideracao: i.campo.value }); delete x.campo; return x; }) };
+        var rel = await Sincronia.relatorioExame(ex.id, p.id, dados);
+        var primeiro = String(p.nome || '').trim().split(/\s+/)[0] || '';
+        var msg = 'Olá' + (primeiro ? ', ' + primeiro : '') + '! Segue o comparativo dos seus exames de ' + dataBR(ex.data) + ', com as minhas considerações.';
+        avisar('PDF gerado e guardado na pasta da paciente no Drive.');
+        var podeCompartilhar = navigator.canShare && navigator.canShare({ files: [rel.arquivo] });
+        var fone = String(p.telefone || '').replace(/\D/g, '');
+        if (fone && fone.length <= 11) fone = '55' + fone;
+        var email = String(p.email || '').replace(/[\s?&]/g, '');
+        areaEnvio.replaceChildren(
+          el('h3', { className: 'module-title', textContent: 'Enviar para ' + (p.nome || 'a paciente') }),
+          el('div', { className: 'linha' }, [
+            podeCompartilhar ? botao('Compartilhar o PDF (WhatsApp, e-mail...)', function () {
+              navigator.share({ files: [rel.arquivo], title: 'Comparativo de exames', text: msg }).catch(function () { /* cancelado */ });
+            }, 'principal') : null,
+            el('a', { className: 'btn' + (podeCompartilhar ? '' : ' primary'), href: urlDe(rel.arquivo), download: rel.arquivo.name, textContent: 'Baixar o PDF' }),
+            podeCompartilhar ? null : el('a', { className: 'btn', href: 'https://wa.me/' + fone + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener', textContent: 'Abrir o WhatsApp' }),
+            podeCompartilhar || !email ? null : el('a', { className: 'btn', href: 'mailto:' + email + '?subject=' + encodeURIComponent('Comparativo de exames') + '&body=' + encodeURIComponent(msg), textContent: 'Abrir o e-mail' })
+          ]),
+          el('p', { className: 'ajuda', textContent: podeCompartilhar
+            ? 'Toque em "Compartilhar" e escolha o WhatsApp ou o e-mail da paciente: o PDF vai anexado.'
+            : 'Neste aparelho: baixe o PDF e anexe na conversa do WhatsApp ou no e-mail (a mensagem já vem escrita).' }));
+        areaEnvio.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (podeCompartilhar) navigator.share({ files: [rel.arquivo], title: 'Comparativo de exames', text: msg }).catch(function () { /* cancelado ou pede toque */ });
+      } catch (e) {
+        avisar(e.codigo === 'token' ? 'Conecte o aparelho à nuvem para gerar o PDF.' : e.message);
+      } finally { bEnviar.disabled = false; bEnviar.textContent = 'Enviar à paciente'; }
+    }
+    var bEnviar = botao('Enviar à paciente', enviar);
     mostrar('Comparativo de exames', [cab, resumo].concat(nos).concat([
-      el('h3', { className: 'module-title', textContent: 'Conclusão' }), conclusao, laudosOriginais(ex),
+      el('h3', { className: 'module-title', textContent: 'Conclusão' }), conclusao, laudosOriginais(ex), areaEnvio,
       el('div', { className: 'form-footer' }, [el('span', { className: 'ajuda', textContent: 'Valores da sua tabela no dia em que o laudo foi importado.' }),
         el('div', { className: 'actions' }, [
           botao('Excluir', function () { excluir(ex, 'Excluir este comparativo de exames?', ficha); }, 'perigo'),
           botao('Imprimir / salvar PDF', async function () { if (await salvar()) window.print(); }),
+          bEnviar,
           botao('Salvar considerações', salvar, 'principal')])])
     ]), ficha, 'exame', p.nome || '');
   }
