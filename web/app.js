@@ -100,6 +100,20 @@
     if (id) a.dataset.modulo = id;
     return a;
   }
+  // Menu recolhível (só ícones). A preferência fica no aparelho (é só aparência, não é dado de paciente).
+  var botaoRecolher = document.getElementById('recolher');
+  function aplicarRecolhido(sim) {
+    document.querySelector('.layout').classList.toggle('recolhido', sim);
+    botaoRecolher.textContent = sim ? '»' : '«';
+    botaoRecolher.title = sim ? 'Abrir o menu' : 'Recolher o menu';
+    botaoRecolher.setAttribute('aria-label', botaoRecolher.title);
+  }
+  aplicarRecolhido(localStorage.getItem('menuRecolhido') === 'sim');
+  botaoRecolher.onclick = function () {
+    var sim = !document.querySelector('.layout').classList.contains('recolhido');
+    localStorage.setItem('menuRecolhido', sim ? 'sim' : 'nao');
+    aplicarRecolhido(sim);
+  };
   MODULOS.forEach(function (m) { menu.append(itemMenu(m.icone, m.nome, m.abrir, m.id)); });
   menu.append(el('div', { className: 'menu-separador' }), itemMenu('⊘', 'Bloquear', function () { bloquear(); }));
   function marcarMenu() {

@@ -377,3 +377,107 @@ input[type="date"]:disabled { opacity: .45; }
 .cmp-chip.ativo { border-color: currentColor; box-shadow: 0 0 0 2px rgba(0,0,0,.05); }
 .cmp-filtro-aviso .link-botao { background: none; border: none; padding: 0; color: var(--olive, #4b5320); text-decoration: underline; cursor: pointer; font: inherit; }
 .cmp-item[hidden], #tela h3[hidden] { display: none; }
+
+/* ============ Refinamento visual (10/12/2026): escala menor, mais elegante ============ */
+body { font-size: 13.5px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+/* menu lateral */
+.sidebar { width: 212px; padding: 20px 12px; transition: width .2s; }
+.main { margin-left: 212px; transition: margin-left .2s; }
+.brand { padding: 4px 0 16px; margin-bottom: 14px; position: relative; }
+.brand-name { font-size: 18px; letter-spacing: 3px; }
+.brand-subtitle { font-size: 8px; margin-top: 6px; }
+.menu a { padding: 8px 11px; gap: 10px; margin-bottom: 2px; border-radius: 7px; font-size: 13px; }
+.menu a:hover:not(.active) { background: var(--beige); color: var(--olive-dark); }
+.menu-icon { font-size: 14px; width: 18px; }
+.menu .menu-separador { margin: 12px 0 10px; }
+.recolher { position: absolute; top: 0; right: -4px; width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 6px;
+  background: #fff; color: var(--muted); font-size: 12px; line-height: 1; display: grid; place-items: center; padding: 0; }
+.recolher:hover { color: var(--olive); border-color: var(--gold); }
+/* menu recolhido: só ícones */
+.layout.recolhido .sidebar { width: 60px; padding: 16px 8px; }
+.layout.recolhido .main { margin-left: 60px; }
+.layout.recolhido .brand-name, .layout.recolhido .brand-subtitle, .layout.recolhido .menu-text { display: none; }
+.layout.recolhido .brand { padding: 30px 0 8px; margin-bottom: 8px; }
+.layout.recolhido .recolher { right: 50%; transform: translateX(50%); }
+.layout.recolhido .menu a { justify-content: center; padding: 9px 4px; }
+/* cabeçalho e títulos */
+.header { height: 58px; min-height: 58px; padding: 0 32px; }
+.header h2 { font-size: 17px; }
+.header p { font-size: 11.5px; margin-top: 2px; }
+.profile { font-size: 12px; }
+#status { font-size: 11.5px; padding: 4px 16px; }
+.content { padding: 22px 32px 44px; max-width: 1180px; }
+.eyebrow { font-size: 9.5px; letter-spacing: 1.6px; }
+.page-head { margin-bottom: 16px; gap: 14px; }
+.page-head h1 { font-size: 22px; margin: 3px 0; }
+.section-title { font-size: 17px; margin-bottom: 14px; }
+.module-title { font-size: 15px; margin-bottom: 10px; }
+.card { padding: 20px 22px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 4px 18px rgba(50,45,30,.04); }
+/* botões */
+.btn, .botao, .voltar { min-height: 34px; padding: 7px 14px; font-size: 12.5px; border-radius: 8px; letter-spacing: .1px; }
+.filtro-atalhos .btn, .painel-acao .btn { min-height: 32px; padding: 6px 12px; font-size: 12.5px; }
+.abas button { padding: 6px 12px; font-size: 12.5px; border-radius: 7px; }
+.chip { min-height: 26px; padding: 4px 10px; font-size: 11.5px; }
+/* campos */
+label { font-size: 11.5px; margin: 12px 0 4px; }
+.field label { font-size: 11.5px; margin: 0 0 4px; letter-spacing: .1px; }
+.fields { gap: 12px 18px; }
+input, select, textarea, .field input, .field select, .field textarea, .filtro-datas input {
+  min-height: 36px; padding: 7px 10px; font-size: 13.5px; border-radius: 8px; }
+textarea, .field textarea { min-height: 70px; height: auto; }
+.cmp-item textarea { min-height: 52px; }
+.filtro-datas label { font-size: 11.5px; }
+.hint, .ajuda { font-size: 11.5px; }
+input.pin { font-size: 1.6rem; max-width: 200px; }
+/* formulários em etapas */
+.form-top { padding-bottom: 12px; margin-bottom: 16px; }
+.step b { width: 22px; height: 22px; font-size: 11px; }
+.section-head { gap: 10px; margin-bottom: 12px; }
+.section-icon { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; }
+.section-head h3 { font-size: 15px; }
+.section-head p { font-size: 11.5px; }
+.form-section { margin-bottom: 18px; }
+.form-footer { padding-top: 14px; }
+.actions { gap: 8px; }
+/* listas, selos e indicadores */
+.appointment { padding: 10px 0; }
+.appointment strong { font-size: 13.5px; }
+.appointment small { font-size: 12px; }
+.status { font-size: 10.5px; padding: 3px 9px; }
+.tom { font-size: 11px; padding: 3px 9px; }
+.stats { gap: 14px; margin-bottom: 18px; }
+.stat-label { font-size: 12px; }
+.stat-value { font-size: 24px; margin-top: 6px; }
+.stat-detail { font-size: 10.5px; }
+.shortcut { padding: 14px 8px; }
+.shortcut span { font-size: 18px; margin-bottom: 6px; }
+.valor, .field .valor, .termo { font-size: 13.5px; }
+.footer { padding: 18px 10px; font-size: 9px; }
+/* exames */
+.cmp-item { padding: 10px 12px; margin-bottom: 8px; border-left-width: 4px; }
+.cmp-valores { font-size: 13px; margin: 8px 0; }
+.cmp-valores small { font-size: 10.5px; }
+.cmp-resumo-titulo { font-size: 12.5px; }
+.selo-coluna { font-size: 10.5px; }
+.x-linha { padding: 10px; border-radius: 10px; }
+.painel-titulo { font-size: 14.5px; padding: 11px 14px; }
+/* telas de toque: campos com 16px (abaixo disso o iPhone dá zoom ao tocar) e alvos um pouco maiores */
+@media (pointer: coarse) {
+  input, select, textarea, .field input, .field select, .field textarea, .filtro-datas input { font-size: 16px; min-height: 40px; }
+  .btn, .botao, .voltar { min-height: 38px; }
+}
+@media (max-width: 850px) {
+  .sidebar { width: 56px; padding: 14px 6px; }
+  .main { margin-left: 56px; }
+  .recolher { display: none; }
+  .menu a { padding: 9px 4px; }
+  .header { padding: 0 18px; }
+  .content { padding: 18px 16px 36px; }
+}
+@media (max-width: 560px) {
+  .header { height: 54px; min-height: 54px; padding: 0 12px; }
+  .header h2 { font-size: 16px; }
+  .content { padding: 14px 10px 30px; }
+  .card { padding: 14px; }
+  .page-head h1 { font-size: 19px; }
+}

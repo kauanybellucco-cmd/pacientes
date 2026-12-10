@@ -46,6 +46,10 @@ web/ (o app):
   Redesign do dev (09/12/2026, CSS anexado ao fim de estilos.css): cabeçalho = módulo; page-head = sobretítulo,
   título da tela e ações (Voltar + botão principal); formulários com etapas (uma por seção), seções com ícone
   (SECOES em config.js), campos em 2 colunas (largura 3-4 ou textarea = linha inteira) e rodapé Cancelar/Salvar.
+  Refinamento (10/12/2026, pedido da dona: visual mais profissional): bloco "Refinamento visual" no fim de estilos.css
+  com escala menor (texto 13,5px, botões 34px, campos 36px, menu 212px). Em tela de toque (pointer: coarse) os campos
+  continuam com 16px por causa do zoom do iPhone. Menu lateral recolhível (botão « / », só ícones; preferência em
+  localStorage menuRecolhido, que é só aparência).
 - cofre.js: banco local criptografado (AES-GCM, PBKDF2), usuário/PIN local, bloqueio por tentativas, fila de envio,
   segredos (token da nuvem). Gravações em série (emOrdem) para uma versão antiga nunca sobrescrever a nova.
   Lojas: registros, fila (registros a enviar), arquivos (fotos, miniaturas `mini_<id>`, assinaturas; criptografados),
