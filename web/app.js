@@ -39,6 +39,7 @@
   // Troca a tela. Título e subtítulo vão no cabeçalho; o conteúdo vai num cartão (exceto a Visão geral, que monta os seus).
   // Telas internas: o cabeçalho mostra o módulo e o page-head mostra a tela (sobretítulo, título e ações).
   function mostrar(titulo, nos, aoVoltar, qualTela, subtitulo, acoes) {
+    if (rascunho) { var r = rascunho; rascunho = null; r.salvar(); }
     urls.splice(0).forEach(function (u) { URL.revokeObjectURL(u); });
     estado.tela = qualTela || null;
     var interna = qualTela && qualTela !== 'visao';
@@ -214,7 +215,12 @@
     sincronizarAgora();
   }
 
-  function bloquear() {
+  // Formulário com salvamento automático aberto: { salvar() } grava o que falta antes de sair ou bloquear.
+  var rascunho = null;
+  function salvarPendente() { return rascunho ? rascunho.salvar().catch(function () {}) : Promise.resolve(); }
+  async function bloquear() {
+    await salvarPendente();
+    rascunho = null;
     Cofre.bloquear();
     if (versaoNova) return location.reload();
     estado = novoEstado();
@@ -231,8 +237,9 @@
   var ultimoToque = Date.now(), ocultoDesde = 0;
   ['pointerdown', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { ultimoToque = Date.now(); }, true); });
   setInterval(function () { if (Cofre.aberto() && Date.now() - ultimoToque > BLOQUEIO_PARADO_MS) bloquear(); }, 15000);
+  window.addEventListener('pagehide', function () { salvarPendente(); });
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { ocultoDesde = Date.now(); return; }
+    if (document.hidden) { ocultoDesde = Date.now(); salvarPendente(); return; }
     if (Cofre.aberto() && Date.now() - ocultoDesde > BLOQUEIO_FUNDO_MS) bloquear();
     else sincronizarAgora();
   });
@@ -372,6 +379,8 @@
 
     var acompanhar = el('section', { className: 'card' }, [
       el('h3', { className: 'module-title', textContent: 'Acompanhamentos' }),
+      linhaLista('Avaliações em aberto', 'Retome para concluir', String(avaliacoes.filter(emAberto).length).padStart(2, '0'),
+        function () { estado.filtroAval = { tipo: '', de: '', ate: '', aberto: true }; moduloAvaliacoes(); }, avaliacoes.some(emAberto)),
       linhaLista('Planos em andamento', 'Tratamentos ativos', String(andamento.length).padStart(2, '0'), function () { moduloPlanos(); }),
       linhaLista('Retornos marcados', 'Pacientes para reavaliação', String(retornos.length).padStart(2, '0'), function () { moduloAvaliacoes(); }),
       linhaLista('Termos aguardando envio', 'PDF ainda não gerado na nuvem', String(semPdf.length).padStart(2, '0'), function () { moduloTermos(); }, semPdf.length > 0)
@@ -443,15 +452,19 @@
         f.de = de.value = dias === 'mes' ? hoje().slice(0, 8) + '01' : d.toLocaleDateString('en-CA'); f.ate = ate.value = ''; filtrar();
       });
     }
-    var limpar = botao('Limpar filtros', function () { f.tipo = f.de = f.ate = ''; de.value = ate.value = ''; marcar(); filtrar(); }, 'discreto');
-    function marcar() { [].forEach.call(tipos.children, function (b, i) { b.setAttribute('aria-selected', String(['', 'Consulta', 'Reavaliação'][i] === f.tipo)); }); }
+    var abertas = botao('Só em aberto', function () { f.aberto = !f.aberto; marcar(); filtrar(); });
+    var limpar = botao('Limpar filtros', function () { f.tipo = f.de = f.ate = ''; f.aberto = false; de.value = ate.value = ''; marcar(); filtrar(); }, 'discreto');
+    function marcar() {
+      [].forEach.call(tipos.children, function (b, i) { b.setAttribute('aria-selected', String(['', 'Consulta', 'Reavaliação'][i] === f.tipo)); });
+      abertas.classList.toggle('primary', !!f.aberto);
+    }
     function filtrar() {
       var achados = todos.filter(function (r) {
         var d = String(r.data || '');
-        return (!f.tipo || r.tipo === f.tipo) && (!f.de || d >= f.de) && (!f.ate || d <= f.ate);
+        return (!f.tipo || r.tipo === f.tipo) && (!f.de || d >= f.de) && (!f.ate || d <= f.ate) && (!f.aberto || emAberto(r));
       });
       contagem.textContent = achados.length + (achados.length === 1 ? ' avaliação' : ' avaliações');
-      limpar.hidden = !(f.tipo || f.de || f.ate);
+      limpar.hidden = !(f.tipo || f.de || f.ate || f.aberto);
       var nos = achados.slice(0, MAX_LISTA).map(function (r) { return cartaoAtendimento(r, true); });
       if (!achados.length) nos = [semRegistros(todos.length ? 'Nenhuma avaliação com esses filtros.' : 'Nenhuma avaliação ainda.')];
       resultado.replaceChildren.apply(resultado, nos);
@@ -463,7 +476,7 @@
         el('div', { className: 'filtro-datas' }, [
           el('label', {}, [el('span', { textContent: 'De' }), de]),
           el('label', {}, [el('span', { textContent: 'Até' }), ate]),
-          el('div', { className: 'filtro-atalhos' }, [periodo('Últimos 30 dias', 30), periodo('Este mês', 'mes'), limpar])
+          el('div', { className: 'filtro-atalhos' }, [periodo('Últimos 30 dias', 30), periodo('Este mês', 'mes'), abertas, limpar])
         ]),
         contagem
       ]),
@@ -517,6 +530,7 @@
   function secoesDe(chave) {
     var grupos = [];
     ENTIDADES[chave].campos.forEach(function (c) {
+      if (c.oculto) return;
       if (c.secao || !grupos.length) grupos.push({ nome: c.secao || '', campos: [] });
       grupos[grupos.length - 1].campos.push(c);
     });
@@ -580,6 +594,55 @@
     });
   }
 
+  // Salvamento automático: grava no aparelho 0,5 s depois de parar de digitar, ao sair de um campo,
+  // ao trocar de tela, ao ir para segundo plano e antes de bloquear. Registro novo só nasce quando algo é digitado.
+  function salvamentoAutomatico(chave, registro, entradas, form, indicador) {
+    var atual = Object.assign({}, registro);
+    var inicial = {};
+    Object.keys(entradas).forEach(function (k) { inicial[k] = entradas[k].value; });
+    var sujo = false, t, fila = Promise.resolve(true), hora = '';
+    function coletar() {
+      var r = Object.assign({}, atual);
+      Object.keys(entradas).forEach(function (k) { r[k] = entradas[k].value.trim(); });
+      return r;
+    }
+    function mudou() { return Object.keys(entradas).some(function (k) { return entradas[k].value !== inicial[k]; }); }
+    function salvar(situacao) {
+      clearTimeout(t);
+      if (!sujo && !situacao) return fila;
+      if (!atual.id) {
+        if (!mudou() && !situacao) return fila;
+        var agora = new Date().toISOString();
+        atual.id = crypto.randomUUID(); atual.entidade = chave; atual.criado_em = agora; atual.situacao = 'Em aberto';
+      }
+      sujo = false;
+      var reg = coletar();
+      if (situacao) reg.situacao = situacao;
+      reg.atualizado_em = new Date().toISOString();
+      atual = reg;
+      estado.registros.set(reg.id, reg);  // já vale nas listas, mesmo se a tela trocar antes de terminar de gravar
+      indicador.textContent = 'Salvando…';
+      fila = fila.then(function () { return salvarRegistro(reg); }).then(function (ok) {
+        if (ok) { hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); mostrarSituacao(); }
+        else { sujo = true; indicador.textContent = '⚠ Não foi possível salvar. Tente de novo.'; }
+        return ok;
+      });
+      return fila;
+    }
+    // Situação na nuvem: confere se o registro ainda está na fila de envio.
+    async function mostrarSituacao() {
+      if (!hora || sujo) return;
+      var naFila = (await Cofre.lerFila().catch(function () { return []; })).some(function (x) { return x.id === atual.id; });
+      if (sujo) return;
+      indicador.textContent = '✓ Salvo no aparelho às ' + hora + (naFila ? ' · ⏳ aguardando internet para ir à nuvem' : ' · ☁ enviado para a nuvem');
+    }
+    form.addEventListener('input', function () { sujo = true; indicador.textContent = 'Alterações sendo guardadas…'; clearTimeout(t); t = setTimeout(salvar, 500); });
+    form.addEventListener('change', function () { sujo = true; clearTimeout(t); t = setTimeout(salvar, 300); });
+    form.addEventListener('focusout', function () { if (sujo) salvar(); });
+    var vigia = setInterval(function () { if (!form.isConnected) clearInterval(vigia); else mostrarSituacao(); }, 3000);
+    return { salvar: salvar, coletar: coletar, atual: function () { return atual; } };
+  }
+
   function formulario(chave, registro, aoVoltar) {
     var e = ENTIDADES[chave];
     var entradas = {};
@@ -637,13 +700,21 @@
       });
     }
     blocos.forEach(function (b) { form.append(b); });
-    var salvarBtn = el('button', { type: 'submit', className: 'btn primary', textContent: registro.id ? 'Salvar alterações' : 'Salvar' });
+    var auto = !!e.autosalvar;
+    var salvarBtn = el('button', { type: 'submit', className: 'btn primary', textContent: auto
+      ? (registro.id && registro.situacao !== 'Em aberto' ? 'Salvar e fechar' : 'Concluir avaliação')
+      : (registro.id ? 'Salvar alterações' : 'Salvar') });
+    var indicador = el('small', { className: 'salvo-status', textContent: auto
+      ? (registro.id ? 'Salvamento automático ligado.' : 'Salvamento automático: comece a escrever e tudo fica guardado no aparelho.')
+      : (registro.id ? 'As alterações ficam no aparelho e vão para a nuvem quando houver internet.' : 'Salvo no aparelho na hora; vai para a nuvem quando houver internet.') });
     form.append(el('div', { className: 'form-footer' }, [
-      el('small', { textContent: registro.id ? 'As alterações ficam no aparelho e vão para a nuvem quando houver internet.' : 'Salvo no aparelho na hora; vai para a nuvem quando houver internet.' }),
-      el('div', { className: 'actions' }, [aoVoltar ? botao('Cancelar', aoVoltar) : null, salvarBtn])
+      indicador,
+      el('div', { className: 'actions' }, [aoVoltar ? botao(auto ? 'Voltar' : 'Cancelar', aoVoltar) : null, salvarBtn])
     ]));
+    if (auto) var autosalvar = salvamentoAutomatico(chave, registro, entradas, form, indicador);
     form.onsubmit = async function (ev) {
       ev.preventDefault();
+      if (auto) return concluirAuto();
       var reg = Object.assign({}, registro);
       Object.keys(entradas).forEach(function (k) { reg[k] = entradas[k].value.trim(); });
       for (var i = 0; i < e.campos.length; i++) {
@@ -664,11 +735,29 @@
       }
       else abrir(reg.paciente_id, chave);
     };
+    // Concluir (formulário com salvamento automático): confere obrigatórios, marca Concluída e grava.
+    async function concluirAuto() {
+      var reg = autosalvar.coletar();
+      for (var i = 0; i < e.campos.length; i++) {
+        var c = e.campos[i];
+        if (c.obrigatorio && !reg[c.id]) { entradas[c.id].focus(); return avisar('Preencha: ' + c.rotulo); }
+      }
+      salvarBtn.disabled = true;
+      var novo = !registro.id;
+      if (!await autosalvar.salvar('Concluída')) { salvarBtn.disabled = false; return; }
+      rascunho = null;
+      reg = autosalvar.atual();
+      avisar(novo || registro.situacao === 'Em aberto' ? 'Avaliação concluída.' : 'Salvo.');
+      estado.ficha = reg.paciente_id;
+      if (novo) estado.aba = 'avaliacoes';
+      verAvaliacao(reg);
+    }
     var titulo = chave === 'pacientes' ? (registro.id ? 'Editar cadastro' : 'Nova paciente')
       : (registro.id ? 'Editar ' : 'Nova ') + e.titulo.toLowerCase().replace(/^plano/, 'plano');
     if (chave === 'planos') titulo = registro.id ? 'Editar plano de tratamento' : 'Novo plano de tratamento';
     var sub = registro.paciente_id ? nomeDe(registro.paciente_id) : (registro.id ? registro.nome : 'Cadastro');
     mostrar(titulo, [form], aoVoltar, 'formulario', sub);
+    if (auto) rascunho = { salvar: autosalvar.salvar };
     var primeiro = form.querySelector('input, select, textarea');
     if (primeiro && !registro.id && matchMedia('(pointer: fine)').matches) primeiro.focus();
   }
@@ -705,6 +794,15 @@
     });
   }
 
+  function emAberto(r) { return r.entidade === 'avaliacoes' && r.situacao === 'Em aberto'; }
+  // Aviso no topo da ficha quando há avaliação em aberto.
+  function avisoAbertas(p, corpo) {
+    lista('avaliacoes', function (r) { return r.paciente_id === p.id && emAberto(r); }).sort(maisRecentes).forEach(function (r) {
+      corpo.append(el('div', { className: 'alerta-aberto' }, [linhaLista('Avaliação em aberto — toque para continuar',
+        dataBR(r.data) + ' • ' + (r.tipo || 'Avaliação'), 'Em aberto', function () { formulario('avaliacoes', r, ficha); }, true)]));
+    });
+  }
+
   function fotosDa(av) { return lista('fotos', function (f) { return f.avaliacao_id === av.id; }).sort(maisRecentes); }
 
   // Um cartão para qualquer atendimento (avaliação, plano ou termo); tocar abre o registro.
@@ -714,10 +812,10 @@
     var voltarPara = estado.voltarDetalhe || ficha;
     if (r.entidade === 'avaliacoes') {
       var n = fotosDa(r).length;
-      titulo = 'Avaliação';
+      titulo = r.tipo || 'Avaliação';
       texto = [String(r.anotacoes || '').slice(0, 120), n ? n + ' foto(s)' : ''].filter(Boolean).join(' • ');
-      selo = r.tipo || 'Avaliação'; ouro = r.tipo === 'Reavaliação';
-      acao = function () { verAvaliacao(r); };
+      selo = emAberto(r) ? 'Em aberto' : 'Concluída'; ouro = emAberto(r);
+      acao = emAberto(r) ? function () { formulario('avaliacoes', r, voltarPara); } : function () { verAvaliacao(r); };
     } else if (r.entidade === 'planos') {
       titulo = 'Plano de tratamento';
       texto = String(r.objetivo || '').slice(0, 120);
@@ -754,6 +852,7 @@
     }));
     var corpo = el('div');
     var k = estado.aba, acao = null;
+    if (k === 'dados' || k === 'avaliacoes') avisoAbertas(p, corpo);
     if (k === 'dados') {
       mostrarCampos('pacientes', p, corpo);
       historico(p, corpo);
@@ -779,7 +878,7 @@
     corpo.append(el('h3', { className: 'module-title', textContent: 'Fotos' }));
     blocoFotos(av, corpo);
     mostrar((av.tipo || 'Avaliação') + ' — ' + dataBR(av.data), [corpo], estado.voltarDetalhe || ficha, 'avaliacao', nomeDe(av.paciente_id),
-      [botao('Editar avaliação', function () { formulario('avaliacoes', av, function () { verAvaliacao(av); }); }, 'principal')]);
+      [botao(emAberto(av) ? 'Continuar avaliação' : 'Editar avaliação', function () { formulario('avaliacoes', av, function () { verAvaliacao(av); }); }, 'principal')]);
   }
 
   // ---------- fotos ----------

@@ -132,7 +132,11 @@ var Cofre = (function () {
       }));
       var tx = db.transaction(['registros', 'fila', 'arquivos', 'envios'], 'readwrite');
       tx.objectStore('registros').put({ id: reg.id, iv: c.iv, dados: c.dados });
-      tx.objectStore('fila').put({ op: crypto.randomUUID(), id: reg.id, quando: Date.now() });
+      var fila = tx.objectStore('fila');
+      fila.getAll().onsuccess = function (ev) {
+        ev.target.result.forEach(function (x) { if (x.id === reg.id) fila.delete(x.op); });
+        fila.put({ op: crypto.randomUUID(), id: reg.id, quando: Date.now() });
+      };
       arqs.forEach(function (a) { tx.objectStore('arquivos').put(a); });
       anexos.forEach(function (a) { if (a.enviar) tx.objectStore('envios').put({ id: a.id, entidade: a.enviar }); });
       await concluir(tx);

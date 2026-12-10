@@ -29,6 +29,10 @@ web/ (o app):
   Próximo sobre termos: acompanhar documentos pendentes para não caírem no esquecimento.
   Avaliação (09/12/2026): tipos só Consulta e Reavaliação (filtro junto com período no módulo Avaliações);
   data vem com o dia do lançamento. É o caderno de anotações da profissional; a dona vai enviar um roteiro.
+  Salvamento automático (config autosalvar): grava 0,5 s após parar de digitar, ao sair do campo, ao trocar de
+  tela, em segundo plano e antes de bloquear; campo oculto situacao = Em aberto / Concluída ("Concluir avaliação").
+  Avaliação em aberto: aviso na ficha, linha na Visão geral, filtro "Só em aberto". Fila de envio guarda só a
+  versão mais recente de cada registro (cofre.gravar apaga entradas antigas do mesmo id).
   Visual (09/12/2026): fiel ao modelo HTML da dona (paleta oliva/dourado/creme, Georgia + Arial, menu lateral
   que vira coluna de ícones em telas < 700px, cabeçalho com título/subtítulo/perfil, cartões e selos do modelo).
   Menu = módulos: Visão geral, Pacientes, Avaliações, Planos de tratamento, Termos (+ Bloquear).

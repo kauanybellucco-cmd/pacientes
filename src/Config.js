@@ -34,6 +34,7 @@ var ENTIDADES = {
       { id: 'data', rotulo: 'Data', tipo: 'date', obrigatorio: true },
       { id: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: ['Consulta', 'Reavaliação'] },
       { id: 'anotacoes', rotulo: 'Anotações', tipo: 'textarea' },
+      { id: 'situacao', rotulo: 'Situação', tipo: 'text' },
       { id: 'retorno', rotulo: 'Data de retorno', tipo: 'date' }
     ]
   },

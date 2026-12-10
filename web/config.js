@@ -49,12 +49,14 @@ var ENTIDADES = {
   // Avaliações = consultas e acompanhamentos (as fichas de anamnese e reavaliação entram aqui depois).
   // As fotos ficam dentro de cada avaliação.
   avaliacoes: {
-    aba: 'Avaliacoes', titulo: 'Avaliação',
+    aba: 'Avaliacoes', titulo: 'Avaliação', autosalvar: true,
     campos: [
       { id: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: ['Consulta', 'Reavaliação'], secao: 'Atendimento', largura: 4 },
       { id: 'data', rotulo: 'Data', tipo: 'date', obrigatorio: true, largura: 1 },
       { id: 'retorno', rotulo: 'Data de retorno', tipo: 'date', largura: 1, dica: 'Aparece em Próximos retornos' },
-      { id: 'anotacoes', rotulo: 'Anotações', tipo: 'textarea', secao: 'Anotações' }
+      { id: 'anotacoes', rotulo: 'Anotações', tipo: 'textarea', secao: 'Anotações' },
+      // Situação: 'Em aberto' enquanto ela registra (salvamento automático); 'Concluída' ao concluir. Não aparece no formulário.
+      { id: 'situacao', rotulo: 'Situação', tipo: 'text', oculto: true }
     ]
   },
   planos: {
