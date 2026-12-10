@@ -337,3 +337,36 @@ input[type="date"]:disabled { opacity: .45; }
 .x-leitura { border-top: 1px solid var(--line, #e6e2d6); padding-top: 8px; margin-top: 16px; }
 .x-leitura h4 { margin: 12px 0 6px; font-size: 15px; }
 .cmp-envio .linha { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+
+/* ---------- Relatório de exames impresso (A4) ---------- */
+.rel-a4 { display: none; }
+@page { size: A4; margin: 14mm 15mm; }
+@media print {
+  body.rel-imprimindo > *:not(.rel-a4) { display: none !important; }
+  body.rel-imprimindo { background: #fff !important; margin: 0 !important; }
+  body.rel-imprimindo .rel-a4 { display: block; }
+  .rel-a4 { font-family: Arial, Helvetica, sans-serif; color: #2f3026; font-size: 10pt; line-height: 1.35; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rel-marca { font-size: 7.5pt; letter-spacing: 3px; color: #8a7a4a; }
+  .rel-titulo { font-family: Georgia, serif; font-weight: normal; font-size: 19pt; color: #4b5320; margin: 2pt 0 8pt; }
+  .rel-info { display: flex; gap: 18pt; padding: 6pt 0; border-top: 1.2pt solid #8a7a4a; border-bottom: 0.5pt solid #d8d3c4; margin-bottom: 6pt; }
+  .rel-info small { display: block; font-size: 7.5pt; color: #77786c; text-transform: uppercase; letter-spacing: .5px; }
+  .rel-info strong { font-size: 10.5pt; }
+  .rel-resumo { display: flex; gap: 16pt; font-size: 9pt; color: #55564d; margin: 2pt 0 4pt; }
+  .rel-grupo { margin-top: 10pt; }
+  .rel-grupo h2, .rel-conclusao h2 { font-family: Georgia, serif; font-weight: normal; font-size: 12.5pt; color: #4b5320; margin: 0 0 3pt; break-after: avoid; }
+  .rel-tabela { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .rel-tabela col.c1 { width: 24%; } .rel-tabela col.c2 { width: 18%; } .rel-tabela col.c3 { width: 29%; } .rel-tabela col.c4 { width: 29%; }
+  .rel-tabela th { text-align: left; font-weight: normal; font-size: 7.5pt; color: #77786c; text-transform: uppercase; letter-spacing: .5px;
+    padding: 3pt 5pt; background: #f4f1e8; border-bottom: 0.6pt solid #d8d3c4; }
+  .rel-tabela td { padding: 4pt 5pt; vertical-align: top; font-size: 9.5pt; border-bottom: 0.5pt solid #e6e2d6; }
+  .rel-tabela tr { break-inside: avoid; }
+  .rel-tabela tr.com-cons td { border-bottom: none; padding-bottom: 1pt; }
+  .rel-nome { font-weight: bold; }
+  .rel-ant { font-size: 8pt; color: #77786c; margin-top: 1pt; }
+  .rel-selo { display: inline-block; font-size: 7.5pt; padding: 0 5pt; border-radius: 6pt; white-space: nowrap; }
+  td.rel-cons { font-size: 9pt; color: #45463c; text-align: justify; padding: 0 5pt 5pt; }
+  td.rel-cons b { color: #4b5320; font-weight: bold; }
+  .rel-conclusao { margin-top: 12pt; break-inside: avoid; }
+  .rel-conclusao p { text-align: justify; margin: 0 0 4pt; font-size: 10pt; }
+  .rel-rodape { margin-top: 16pt; padding-top: 4pt; border-top: 0.5pt solid #e6e2d6; font-size: 7.5pt; color: #99998f; }
+}

@@ -1263,12 +1263,64 @@
       } finally { bEnviar.disabled = false; bEnviar.textContent = 'Enviar à paciente'; }
     }
     var bEnviar = botao('Enviar à paciente', enviar);
+
+    // Impressão: em vez da tela, um relatório próprio em A4 (tabela compacta, considerações justificadas).
+    function selo(s) { return s ? el('span', { className: 'rel-selo tom-' + s.tom, textContent: s.texto }) : null; }
+    function imprimirRelatorio() {
+      var rr = textoResumo(contaRef, false), ri = textoResumo(contaIde, true);
+      var corpo = [
+        el('div', { className: 'rel-marca', textContent: 'KAUANY BELLUCCO' }),
+        el('h1', { className: 'rel-titulo', textContent: 'Comparativo de exames' }),
+        el('div', { className: 'rel-info' }, [
+          el('div', {}, [el('small', { textContent: 'Paciente' }), el('strong', { textContent: p.nome || '' })]),
+          el('div', {}, [el('small', { textContent: 'Data do exame' }), el('strong', { textContent: dataBR(ex.data) })]),
+          ex.laboratorio ? el('div', {}, [el('small', { textContent: 'Laboratório' }), el('strong', { textContent: ex.laboratorio })]) : null]),
+        rr || ri ? el('div', { className: 'rel-resumo' }, [
+          rr ? el('span', {}, [el('b', { textContent: 'Referência: ' }), document.createTextNode(rr)]) : null,
+          ri ? el('span', {}, [el('b', { textContent: 'Ideal: ' }), document.createTextNode(ri)]) : null]) : null
+      ];
+      var grupoAtual = null, tbody = null, ordemGrupos = [];
+      itensRel.forEach(function (i) { if (ordemGrupos.indexOf(i.grupo) < 0) ordemGrupos.push(i.grupo); });
+      itensRel.slice().sort(function (a, b) { return ordemGrupos.indexOf(a.grupo) - ordemGrupos.indexOf(b.grupo); }).forEach(function (i) {
+        if (i.grupo !== grupoAtual || !tbody) {
+          grupoAtual = i.grupo;
+          tbody = el('tbody');
+          corpo.push(el('section', { className: 'rel-grupo' }, [
+            el('h2', { textContent: grupoAtual || 'Outros' }),
+            el('table', { className: 'rel-tabela' }, [
+              el('colgroup', {}, [el('col', { className: 'c1' }), el('col', { className: 'c2' }), el('col', { className: 'c3' }), el('col', { className: 'c4' })]),
+              el('thead', {}, [el('tr', {}, ['Exame', 'Resultado', 'Referência', 'Ideal'].map(function (t) { return el('th', { textContent: t }); }))]),
+              tbody])]));
+        }
+        var cons = String(i.campo.value || '').trim();
+        tbody.append(el('tr', { className: cons ? 'com-cons' : '' }, [
+          el('td', { className: 'rel-nome', textContent: i.marcador }),
+          el('td', {}, [el('strong', { textContent: i.resultado }), i.anterior ? el('div', { className: 'rel-ant', textContent: 'Anterior: ' + i.anterior }) : null]),
+          el('td', {}, [document.createTextNode(i.referencia + ' '), selo(i.situacaoReferencia)]),
+          el('td', {}, [document.createTextNode(i.ideal + ' '), selo(i.situacaoIdeal)])]));
+        if (cons) {
+          var td = el('td', { className: 'rel-cons' }, [el('b', { textContent: 'Consideração: ' }), document.createTextNode(cons)]);
+          td.colSpan = 4;
+          tbody.append(el('tr', { className: 'rel-linha-cons' }, [td]));
+        }
+      });
+      var conc = String(conclusao.value || '').trim();
+      if (conc) corpo.push(el('section', { className: 'rel-conclusao' }, [el('h2', { textContent: 'Conclusão' })]
+        .concat(conc.split(/\n+/).map(function (l) { return el('p', { textContent: l }); }))));
+      corpo.push(el('div', { className: 'rel-rodape', textContent: 'Kauany Bellucco • Comparativo gerado em ' + new Date().toLocaleDateString('pt-BR') }));
+      var folha = el('div', { className: 'rel-a4' }, corpo);
+      document.body.append(folha);
+      document.body.classList.add('rel-imprimindo');
+      var limpar = function () { document.body.classList.remove('rel-imprimindo'); folha.remove(); window.removeEventListener('afterprint', limpar); };
+      window.addEventListener('afterprint', limpar);
+      window.print();
+    }
     mostrar('Comparativo de exames', [cab, resumo].concat(nos).concat([
       el('h3', { className: 'module-title', textContent: 'Conclusão' }), conclusao, laudosOriginais(ex), areaEnvio,
       el('div', { className: 'form-footer' }, [el('span', { className: 'ajuda', textContent: 'Valores da sua tabela no dia em que o laudo foi importado.' }),
         el('div', { className: 'actions' }, [
           botao('Excluir', function () { excluir(ex, 'Excluir este comparativo de exames?', ficha); }, 'perigo'),
-          botao('Imprimir / salvar PDF', async function () { if (await salvar()) window.print(); }),
+          botao('Imprimir / salvar PDF', async function () { if (await salvar()) imprimirRelatorio(); }),
           bEnviar,
           botao('Salvar considerações', salvar, 'principal')])])
     ]), ficha, 'exame', p.nome || '');

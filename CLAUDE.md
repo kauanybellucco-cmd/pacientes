@@ -107,7 +107,9 @@ substitui o anterior, que vai para a lixeira do Drive) e recebe o PDF. No celula
 com o arquivo); sem compartilhar: Baixar o PDF + Abrir o WhatsApp/e-mail com a mensagem pronta. Precisa de internet.
 PDF em A4 (pedido da dona): src/Relatorio.js monta num Google Docs A4 (margens 2 cm, colunas de largura fixa,
 considerações e conclusão justificadas), exporta PDF e manda o Docs para a lixeira. Usa DocumentApp (permissão nova):
-a dona autorizou rodando autorizarRelatorioA4 no editor (09/12/2026); publicado na implantação @18. Importa CSV (grupo;marcador;referencia;ideal;nota;conferido; várias faixas na célula com " | ");
+a dona autorizou rodando autorizarRelatorioA4 no editor (09/12/2026); publicado na implantação @18.
+"Imprimir / salvar PDF" não imprime a tela: monta .rel-a4 (relatório A4 em tabela, considerações justificadas,
+mesmo conteúdo do PDF da nuvem), põe no body com a classe rel-imprimindo e chama window.print (estilos no fim de estilos.css). Importa CSV (grupo;marcador;referencia;ideal;nota;conferido; várias faixas na célula com " | ");
 marcador que já existe é atualizado (considerações e apelidos ficam); conferido=sim entra conferido. A tabela da dona
 foi entregue pronta (09/12/2026): 4 ambíguos resolvidos (Albumina ≥4, Tiroglobulina <40, HOMA-beta e 1,25-D3 ideal
 virou observação, 25-OH D3 em ng/mL), decisões registradas na nota de cada marcador.
