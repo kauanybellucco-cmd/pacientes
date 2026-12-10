@@ -95,7 +95,9 @@ Para simular um 2º aparelho no teste, use http://127.0.0.1:8123 (outra origem =
    Próximo: ativar com a profissional (gerarCodigoAtivacao).
    `clasp push` não apaga da nuvem um arquivo removido de src/: exclua também no editor do Apps Script.
 ## Pendências definidas pela dona (09/12/2026), nesta ordem de lista
-1. Modelo de avaliação: a dona vai enviar o roteiro (avaliação = caderno de anotações; tipo Consulta/Reavaliação).
+1. Modelo de avaliação: a dona vai enviar o roteiro (avaliação = caderno de anotações; tipo Consulta/Reavaliação/Outros).
+   Na avaliação, mostrar material da paciente para conduzir o atendimento: questionários respondidos e imagens
+   (fotos de avaliações anteriores). Proposta: painel de consulta ao lado/abaixo, sem sair do formulário.
 2. Questionários (módulo próprio): a dona vai enviar os Google Forms atuais. Proposta já apresentada: modelos de
    questionário; envio por WhatsApp/e-mail com link exclusivo de uso único e validade; página pública para a
    paciente responder (com consentimento LGPD); respostas na ficha; situação Enviado/Respondido/Vencido.
