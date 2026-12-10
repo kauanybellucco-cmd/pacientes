@@ -221,7 +221,19 @@
     lateral.hidden = false; perfil.hidden = false;
     ultimoToque = Date.now();
     visaoGeral();
+    await marcarTabelaConferida();
     sincronizarAgora();
+  }
+
+  // Decisão da dona: a tabela de exames está conferida. Todo marcador sem a data de conferência ganha a data
+  // (no aparelho e, pela sincronização, na planilha), inclusive os que chegarem da nuvem ou forem importados.
+  async function marcarTabelaConferida() {
+    var faltam = lista('referencias', function (m) { return !m.conferido_em; });
+    var agora = new Date().toISOString();
+    for (var i = 0; i < faltam.length; i++) {
+      if (!Cofre.aberto()) return;
+      await salvarRegistro(Object.assign({}, faltam[i], { conferido_em: agora, atualizado_em: agora }));
+    }
   }
 
   // Formulário com salvamento automático aberto: { salvar() } grava o que falta antes de sair ou bloquear.
@@ -291,6 +303,7 @@
     if (!novos.length) return;
     novos.forEach(function (r) { estado.registros.set(r.id, r); });
     await Cofre.gravarDaNuvem(novos);
+    if (novos.some(function (r) { return r.entidade === 'referencias' && !r.conferido_em; })) await marcarTabelaConferida();
     if (estado.tela === 'lista' || estado.tela === 'visao' || estado.tela === 'modulo') MODULOS.filter(function (m) { return m.id === estado.modulo; })[0].abrir();
     else if (estado.tela === 'ficha') ficha();
     else if (estado.tela === 'questionario' && ativo(estado.registros.get(estado.questionario))) verQuestionario(estado.registros.get(estado.questionario));
